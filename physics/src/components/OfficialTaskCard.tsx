@@ -592,7 +592,7 @@ export function OfficialTaskCard({
           <div className="rounded-xl border border-[#E2E6EC] bg-slate-50/70 p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                Розбір за методикою та формулами PDF
+                Розбір за методикою НМТ
               </div>
               {hasRawImgs && hasExpImgs && (
                 <div className="inline-flex rounded-lg border border-[#E2E6EC] p-0.5 bg-white text-xs font-semibold">

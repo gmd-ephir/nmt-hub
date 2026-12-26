@@ -248,17 +248,46 @@ function buildCompactTasks(): void {
       if (override.matchAns) base.matchAns = override.matchAns;
       if (override.numAns) base.numAns = override.numAns;
       if (override.multiAns) base.multiAns = override.multiAns;
-      if (override.imgs) base.imgs = override.imgs;
-      if (override.imgExps) base.imgExps = override.imgExps;
+      const rawMap = officialDiagrams[t.testId]?.byQuestion?.[String(t.qNum)] ?? { cond: [], exp: [] };
+      const condDiagrams = smartDedup(rawMap.cond ?? []);
+      const expDiagrams = smartDedup(rawMap.exp ?? []);
+
+      if (override.imgs) base.imgs = [...override.imgs];
+      // Add mapped condition diagrams if task has no graphic options/rows/cols (and preserve 2024_session1#4 cylinder as explanation-only)
+      if (
+        !override.optImgs?.length &&
+        !override.matchRowImgs?.length &&
+        !override.matchColImgs?.length &&
+        id !== '2024_session1#4' &&
+        condDiagrams.length > 0
+      ) {
+        const mergedCond = [...(base.imgs ?? [])];
+        for (const d of condDiagrams) {
+          if (!mergedCond.includes(d.file)) mergedCond.push(d.file);
+        }
+        if (mergedCond.length > 0) base.imgs = mergedCond;
+      }
+
+      if (override.imgExps) base.imgExps = [...override.imgExps];
+      if (expDiagrams.length > 0) {
+        const mergedExp = [...(base.imgExps ?? [])];
+        for (const d of expDiagrams) {
+          if (!mergedExp.includes(d.file)) mergedExp.push(d.file);
+        }
+        if (mergedExp.length > 0) base.imgExps = mergedExp;
+      }
+
       if (override.exp) base.exp = override.exp;
       if (override.origExp) base.origExp = override.origExp;
       if (override.method) base.method = override.method;
       if (override.step1) base.step1 = override.step1;
       if (override.step2) base.step2 = override.step2;
       if (override.step3) base.step3 = override.step3;
-      if (override.hasDual) base.hasDual = override.hasDual;
+      if (base.imgs?.length && base.imgExps?.length) {
+        base.hasDual = true;
+        dualCount++;
+      }
       if (override.reconstructedImg) base.reconstructedImg = override.reconstructedImg;
-      if (override.hasDual) dualCount++;
       fullCount++;
     } else if (extracted && transcribed) {
       const openOverride = verifiedAnswers.open[id];

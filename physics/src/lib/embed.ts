@@ -94,7 +94,7 @@ export function createLocalStorageAdapter(prefix = ''): NmtStorageAdapter {
 }
 
 /**
- * Безпечно формує URL для SVG-діаграми з урахуванням `diagramsBasePath`
+ * Безпечно формує URL для рисунка умови або схеми розбору з урахуванням `diagramsBasePath`
  * (наприклад, `/nmt-hub/physics/` або `/`).
  */
 export function resolveDiagramUrl(

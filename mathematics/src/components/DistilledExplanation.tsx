@@ -1,7 +1,17 @@
-import React from 'react';
-import { Lightbulb, ChevronDown, CheckCircle2, Compass, ListOrdered } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  Lightbulb,
+  ChevronDown,
+  CheckCircle2,
+  Compass,
+  ListOrdered,
+  Image as ImageIcon,
+  Maximize2,
+  X,
+} from 'lucide-react';
 import { CompactTask } from '../data/archiveTypes';
 import { buildDistilledExplanation } from '../lib/trainer';
+import { resolveNmtAssetUrl } from '../lib/hubExport';
 import { MathText } from './MathText';
 import { hasHiddenTrick } from '../lib/uiHelpers';
 
@@ -12,9 +22,12 @@ interface DistilledExplanationProps {
 
 export const DistilledExplanation: React.FC<DistilledExplanationProps> = ({
   task,
+  assetBaseUrl,
 }) => {
   const parts = buildDistilledExplanation(task);
   const showTrick = hasHiddenTrick(task.trick);
+  const expImgs = task.imgExps ?? [];
+  const [zoomSrc, setZoomSrc] = useState<string | null>(null);
 
   return (
     <div className="animate-reveal space-y-3 rounded-xl border border-slate-200 bg-white p-4">
@@ -41,6 +54,44 @@ export const DistilledExplanation: React.FC<DistilledExplanationProps> = ({
             <MathText text={parts.step1} />
           </div>
         </div>
+
+        {/* Official Explanation Diagrams / Auxiliary Constructions */}
+        {expImgs.length > 0 && (
+          <div className="rounded-lg border border-blue-100 bg-blue-50/30 px-3 py-2.5">
+            <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-blue-900">
+              <ImageIcon className="h-3.5 w-3.5 text-blue-700" />
+              <span>
+                {expImgs.length > 1
+                  ? 'Схеми та побудови до пояснення'
+                  : 'Схема / побудова до пояснення'}
+              </span>
+            </div>
+            <div className="flex flex-col items-center gap-2.5 sm:flex-row sm:flex-wrap sm:justify-center">
+              {expImgs.map((rawSrc, idx) => {
+                const src = resolveNmtAssetUrl(rawSrc, assetBaseUrl);
+                return (
+                  <button
+                    key={`${rawSrc}-${idx}`}
+                    type="button"
+                    onClick={() => setZoomSrc(src)}
+                    className="group flex w-full max-w-[440px] flex-col items-center justify-center rounded-lg border border-slate-200 bg-white p-2 pb-1.5 transition hover:border-blue-300 cursor-zoom-in"
+                    title="Натисніть, щоб збільшити рисунок"
+                  >
+                    <img
+                      src={src}
+                      alt={`${task.testLabel} №${task.qNum} — схема пояснення ${idx + 1}`}
+                      className="max-h-[280px] w-auto max-w-full object-contain"
+                    />
+                    <span className="mt-1.5 inline-flex items-center gap-1 self-end rounded-md bg-slate-50 px-1.5 py-0.5 text-[11px] font-medium text-slate-600 ring-1 ring-slate-200/70 transition group-hover:text-blue-700 group-hover:ring-blue-200">
+                      <Maximize2 className="h-3 w-3" />
+                      Збільшити
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         <div className="rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2.5">
           <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
@@ -97,6 +148,40 @@ export const DistilledExplanation: React.FC<DistilledExplanationProps> = ({
             <MathText text={parts.origExp} />
           </div>
         </details>
+      )}
+
+      {zoomSrc && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Збільшена схема пояснення"
+          onClick={() => setZoomSrc(null)}
+        >
+          <div
+            className="relative flex max-h-[90vh] max-w-[92vw] flex-col rounded-2xl border border-slate-200 bg-white p-3 shadow-xl sm:p-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-2 flex items-center justify-between gap-4">
+              <span className="text-xs font-medium text-slate-700">
+                Схема з пояснення до завдання №{task.qNum}
+              </span>
+              <button
+                type="button"
+                onClick={() => setZoomSrc(null)}
+                className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+                aria-label="Закрити"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <img
+              src={zoomSrc}
+              alt={`${task.testLabel} №${task.qNum} — збільшена схема пояснення`}
+              className="max-h-[75vh] w-auto max-w-full rounded-lg bg-slate-50 object-contain p-2"
+            />
+          </div>
+        </div>
       )}
     </div>
   );

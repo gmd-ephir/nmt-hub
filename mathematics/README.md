@@ -159,20 +159,17 @@ OK: 53 tests, 1627/1627 full interactive tasks, ... verified image references, g
 
 ---
 
-## 5. Повторна генерація з офіційних PDF (лише якщо додасте нові тести)
+## 5. Оновлення даних і перезбірка шардів (без PDF та SVG)
 
-У звичайній роботі хабу цей крок **не потрібен**. Якщо з’явиться новий PDF-файл офіційного тесту у `public/assets/aistudio/`:
+У проєкті **немає і не потрібно жодних PDF- або SVG-файлів**: усі тексти й формули вже переведено в KaTeX/LaTeX (`scripts/transcribed_zno_cache.json`, `scripts/rich_tasks_*.ts`), а всі діаграми зберігаються як очищені офіційні PNG/JPG-зображення (`public/diagrams/official/`) із точним мапінгом у `scripts/official_diagrams_mapped.json`.
 
-1. Виріжте офіційні PNG-картки умов та розв’язань (скрипт використовує Ghostscript і автоматично бере найбільший/повний файл PDF за наявності дублікатів):
-   ```bash
-   python3 scripts/extract_all_zno_cards.py --tests <testId>
-   ```
-2. Заповніть/оновіть перевірені числові й відкриті відповіді у `scripts/verified_zno_answers.json`.
-3. Перезберіть JSON-шарди та `public/data/nmt_manifest.json`:
+Після будь-якого редагування бази завдань чи відповідей:
+
+1. Перезберіть JSON-шарди та `public/data/nmt_manifest.json`:
    ```bash
    npx tsx scripts/build_sharded_archive.ts
    ```
-4. Перевірте цілісність та тести:
+2. Перевірте цілісність даних, картинок і відсутність PDF/SVG-артефактів:
    ```bash
    node scripts/verify_hub_assets.mjs
    npx tsx --test src/analytics.test.ts src/lib/trainer.test.ts

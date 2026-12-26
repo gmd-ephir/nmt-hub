@@ -52,7 +52,7 @@ import { OfficialTaskCard, type OfficialSavedAnswer } from './OfficialTaskCard';
 const OPTION_LETTERS = ['А', 'Б', 'В', 'Г'] as const;
 const OFFICIAL_ANSWERS_SUFFIX = 'official_answers_v1';
 
-type DiagramSubMode = 'official_dual' | 'official_all' | 'svg';
+type DiagramSubMode = 'official_dual' | 'official_all';
 
 const ARCHIVE_BY_TEST_QNUM = new Map<string, ArchiveTask>(
   ALL_ARCHIVE_TASKS.map((t) => [`${t.testId}:${t.qNum}`, t]),
@@ -215,16 +215,10 @@ export function TrainerView({
     return map;
   }, [tasks]);
 
-  const svgDiagramTasksCount = useMemo(
-    () => tasks.filter((t) => Boolean(t.img)).length,
-    [tasks],
-  );
-  const totalDiagramTasksCount = ARCHIVE_WITH_IMAGES.length + svgDiagramTasksCount;
+  const totalDiagramTasksCount = ARCHIVE_WITH_IMAGES.length;
 
   const isOfficialMode =
-    mode === 'variant' ||
-    mode === 'official_all' ||
-    (mode === 'diagrams' && diagramSubMode !== 'svg');
+    mode === 'variant' || mode === 'official_all' || mode === 'diagrams';
 
   const years = useMemo(() => {
     const s = new Set(tests.map((t) => t.year));
@@ -830,23 +824,6 @@ export function TrainerView({
               <ImageIcon className="w-3.5 h-3.5" />
               Усі офіційні ({ARCHIVE_WITH_IMAGES.length})
             </button>
-            {svgDiagramTasksCount > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setDiagramSubMode('svg');
-                  setActiveTaskId(null);
-                  setSelectedOption(null);
-                }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-                  diagramSubMode === 'svg'
-                    ? 'bg-[#0F172A] text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
-                }`}
-              >
-                SVG-тренажер ({svgDiagramTasksCount})
-              </button>
-            )}
           </div>
         )}
 
@@ -1150,7 +1127,7 @@ export function TrainerView({
                 <MathText text={activeTask.q} />
               </h2>
 
-              {/* Clean Diagram (official exam image when linked, otherwise SVG diagram) */}
+              {/* Clean Diagram (official exam image when linked) */}
               {curatedRawImg && (
                 <figure className="mt-3 rounded-xl border border-[#E2E6EC] bg-white p-2 overflow-hidden">
                   <img
@@ -1230,7 +1207,7 @@ export function TrainerView({
                 })}
               </div>
 
-              {/* Instant Verification Feedback & 3-Step PDF-Grounded Explanation */}
+              {/* Instant Verification Feedback & 3-Step Structured Explanation */}
               {isAnswered && parsedExp && (
                 <div className="mt-5 pt-5 border-t border-slate-200 space-y-4">
                   <div
@@ -1279,7 +1256,7 @@ export function TrainerView({
                   {/* Structured 3-Part Explanation + Annotated Diagram + Abstract Process Intuition */}
                   <div className="rounded-xl border border-[#E2E6EC] bg-slate-50/70 p-4 space-y-3">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                      Розбір за методикою та формулами PDF
+                      Розбір за методикою НМТ
                     </div>
 
                     {curatedRawImg && curatedExpImg && (

@@ -188,8 +188,7 @@ export function OverviewView({
                 {recommendation.test.title}
               </h2>
               <p className="text-[13px] text-slate-500 mt-1">
-                {recommendation.test.totalQuestions} завдань ·{' '}
-                {recommendation.test.pages} стор. PDF · всього{' '}
+                {recommendation.test.totalQuestions} завдань · всього{' '}
                 {recommendation.totalInTest} шаблонів
               </p>
 

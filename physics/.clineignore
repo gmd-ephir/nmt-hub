@@ -1,0 +1,21 @@
+# Dependencies & build artifacts
+node_modules/
+dist/
+build/
+coverage/
+bun.lock
+package-lock.json
+
+# Bulk exam images (1,316 PNG/JPG files) and raw source dumps
+public/diagrams/zno/
+public/assets/
+
+# Large pre-processed archive JSON shards (1,447 tasks)
+src/data/archive/
+
+# Verification & IDE/workspace internals
+.aistudio/
+.playwright-cli/
+.git/
+*.log
+.DS_Store

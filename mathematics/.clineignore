@@ -1,0 +1,23 @@
+# Dependencies & build output
+node_modules/
+dist/
+.aistudio/
+.git/
+
+# Large processed media & sharded JSON archives (browse metadata via public/data/nmt_manifest.json)
+public/diagrams/
+public/data/archive/
+src/data/archive/
+scripts/*.json
+scripts/rich_tasks_*.ts
+
+# Binary & generated files
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.svg
+*.lock
+bun.lock
+package-lock.json

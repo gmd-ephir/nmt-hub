@@ -366,7 +366,7 @@ export function TemplatesView({
                       )}
                     </div>
 
-                    {/* Abstract Physical Process Intuition (from PDF notes) */}
+                    {/* Abstract Physical Process Intuition */}
                     {PROCESS_NOTES[tpl.id] && (
                       <div className="rounded-lg bg-blue-50/60 border border-blue-200/70 px-3.5 py-3">
                         <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#1D4ED8]">

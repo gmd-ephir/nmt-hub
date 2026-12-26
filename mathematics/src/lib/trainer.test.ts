@@ -273,13 +273,21 @@ test('sharded archive JSON integrity (20 files, 1627/1627 full text+LaTeX, zero 
         assert.ok(!p.endsWith('.svg'), `Unexpected reconstructed SVG ${p} for ${t.id}`);
         assert.ok(!p.includes('/diagrams/cards/'), `Forbidden full-card path ${p} for ${t.id}`);
       }
+      if (t.id === '2026_demo#21') {
+        assert.ok(t.imgExps && t.imgExps.length === 2, '2026_demo#21 must include 2 explanation diagrams');
+      }
+      if (t.id === '2008_main#19') {
+        assert.ok(t.imgExps && t.imgExps.length >= 1 && t.hasDual, '2008_main#19 must include explanation diagram');
+      }
     }
   }
 
   assert.equal(testIds.size, 53);
   assert.equal(total, 1627);
   assert.equal(fullCount, 1627);
-  assert.ok(dualCount >= 27, `Expected >=27 dual-diagram tasks, got ${dualCount}`);
+  assert.ok(dualCount >= 180, `Expected >=180 dual-diagram tasks, got ${dualCount}`);
+  assert.equal(fs.existsSync(path.resolve(process.cwd(), 'public/assets/aistudio')), false, 'PDF dir should be deleted');
+  assert.equal(fs.existsSync(path.resolve(process.cwd(), 'public/diagrams/cards')), false, 'PDF cards dir should be deleted');
 
   const manifestPath = path.resolve(process.cwd(), 'public/data/nmt_manifest.json');
   assert.ok(fs.existsSync(manifestPath), 'Missing public/data/nmt_manifest.json');

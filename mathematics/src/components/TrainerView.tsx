@@ -859,21 +859,19 @@ export const TrainerView: React.FC<TrainerViewProps> = ({
                 </div>
               )}
 
-              {/* Condition / Dual Diagram (for rich verbatim tasks) */}
-              {!currentTask.condImg &&
-                ((currentTask.imgs && currentTask.imgs.length > 0) ||
-                  (draft.checked && currentTask.imgExps && currentTask.imgExps.length > 0)) && (
-                  <DualDiagramCard
-                    imgs={currentTask.imgs}
-                    imgExps={currentTask.imgExps}
-                    hasDual={currentTask.hasDual}
-                    reconstructedImg={currentTask.reconstructedImg}
-                    checked={!!draft.checked}
-                    variant={draft.checked ? 'review' : 'condition'}
-                    altPrefix={`${currentTask.testLabel} №${currentTask.qNum}`}
-                    assetBaseUrl={assetBaseUrl}
-                  />
-                )}
+              {/* Condition / Dual Diagram (explanation-only diagrams are rendered inside DistilledExplanation) */}
+              {!currentTask.condImg && currentTask.imgs && currentTask.imgs.length > 0 && (
+                <DualDiagramCard
+                  imgs={currentTask.imgs}
+                  imgExps={currentTask.imgExps}
+                  hasDual={currentTask.hasDual}
+                  reconstructedImg={currentTask.reconstructedImg}
+                  checked={!!(draft.checked || draft.openRevealed)}
+                  variant={draft.checked || draft.openRevealed ? 'review' : 'condition'}
+                  altPrefix={`${currentTask.testLabel} №${currentTask.qNum}`}
+                  assetBaseUrl={assetBaseUrl}
+                />
+              )}
 
               {/* Interactive Answer Area */}
               {currentTask.kind === 'choice' && currentTask.condImg && (

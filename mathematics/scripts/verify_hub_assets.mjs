@@ -29,6 +29,8 @@ let cardRefs = 0;
 const errors = [];
 const seenTests = new Set();
 
+const referencedPublicPaths = new Set();
+
 for (const year of manifest.years) {
   const srcShard = path.resolve(`src/data/archive/y${year}.json`);
   const pubShard = path.resolve(`public/data/archive/y${year}.json`);
@@ -50,6 +52,12 @@ for (const year of manifest.years) {
     if (t.condImg || t.expImg) {
       cardRefs++;
       errors.push(`${t.id}: unexpected full-page screenshot ref (condImg/expImg)`);
+    }
+    if (t.id === '2026_demo#21' && (!Array.isArray(t.imgExps) || t.imgExps.length < 2)) {
+      errors.push('2026_demo#21 must include its 2 explanation diagrams in imgExps');
+    }
+    if (t.id === '2008_main#19' && (!Array.isArray(t.imgExps) || t.imgExps.length === 0 || !t.hasDual)) {
+      errors.push('2008_main#19 must include its explanation diagram and hasDual=true');
     }
 
     if (t.kind === 'choice' && !validCols.has(t.ans)) {
@@ -92,6 +100,7 @@ for (const year of manifest.years) {
     ];
     for (const p of imgPaths) {
       checkedAssets++;
+      referencedPublicPaths.add(p.replace(/^\//, ''));
       if (p.toLowerCase().endsWith('.svg')) {
         errors.push(`${t.id}: forbidden SVG reference ${p}`);
       }
@@ -105,6 +114,30 @@ for (const year of manifest.years) {
       }
     }
   }
+}
+
+function walkFiles(dir) {
+  if (!fs.existsSync(dir)) return [];
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...walkFiles(full));
+    else out.push(full);
+  }
+  return out;
+}
+
+for (const diskFile of walkFiles(path.resolve('public'))) {
+  const rel = path.relative(path.resolve('public'), diskFile).replace(/\\/g, '/');
+  const low = rel.toLowerCase();
+  if (low.endsWith('.pdf')) errors.push(`Unexpected PDF file left in public/: ${rel}`);
+  if (low.endsWith('.svg')) errors.push(`Unexpected SVG file left in public/: ${rel}`);
+  if (rel.startsWith('diagrams/official/') && !referencedPublicPaths.has(rel)) {
+    errors.push(`Orphaned unreferenced official diagram on disk: ${rel}`);
+  }
+}
+if (fs.existsSync(path.resolve('public/diagrams/cards'))) {
+  errors.push('Obsolete public/diagrams/cards directory still exists');
 }
 
 if (manifest.totalTests !== 53 || seenTests.size !== 53) {
@@ -131,6 +164,6 @@ if (errors.length > 0) {
 
 console.log(
   `OK: ${seenTests.size} tests, ${totalTasks}/${totalTasks} full text+LaTeX tasks, ` +
-    `0 PDF screenshot cards, ${checkedAssets} verified diagram image references, ` +
+    `0 PDF/SVG artifacts, ${checkedAssets} verified diagram references (${referencedPublicPaths.size} unique files), ` +
     `greedy first test: ${manifest.recommendedFirstTestId}.`
 );

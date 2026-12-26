@@ -1,6 +1,6 @@
 {
   "version": "3.0.0",
-  "generatedAt": "2026-12-26T13:19:07.069Z",
+  "generatedAt": "2026-12-26T16:19:02.159Z",
   "totalTests": 53,
   "totalTasks": 1627,
   "fullTasks": 1627,
@@ -236,7 +236,7 @@
       },
       "greedyOrder": null,
       "shardUrl": "/data/archive/y2026.json",
-      "assetCount": 17
+      "assetCount": 24
     },
     {
       "testId": "2026_session1",
@@ -255,7 +255,7 @@
       },
       "greedyOrder": 24,
       "shardUrl": "/data/archive/y2026.json",
-      "assetCount": 18
+      "assetCount": 25
     },
     {
       "testId": "2026_session2",
@@ -274,7 +274,7 @@
       },
       "greedyOrder": 23,
       "shardUrl": "/data/archive/y2026.json",
-      "assetCount": 10
+      "assetCount": 18
     },
     {
       "testId": "2025_session1",
@@ -293,7 +293,7 @@
       },
       "greedyOrder": 20,
       "shardUrl": "/data/archive/y2025.json",
-      "assetCount": 11
+      "assetCount": 18
     },
     {
       "testId": "2025_session2",
@@ -312,7 +312,7 @@
       },
       "greedyOrder": 13,
       "shardUrl": "/data/archive/y2025.json",
-      "assetCount": 10
+      "assetCount": 19
     },
     {
       "testId": "2024_demo",
@@ -350,7 +350,7 @@
       },
       "greedyOrder": 15,
       "shardUrl": "/data/archive/y2024.json",
-      "assetCount": 11
+      "assetCount": 15
     },
     {
       "testId": "2024_session2",
@@ -445,7 +445,7 @@
       },
       "greedyOrder": 16,
       "shardUrl": "/data/archive/y2022.json",
-      "assetCount": 8
+      "assetCount": 14
     },
     {
       "testId": "2022_main",
@@ -1205,7 +1205,7 @@
       },
       "greedyOrder": null,
       "shardUrl": "/data/archive/y2008.json",
-      "assetCount": 29
+      "assetCount": 30
     },
     {
       "testId": "2007_main",

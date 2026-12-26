@@ -103,7 +103,7 @@ test('all tasks have balanced LaTeX delimiters and every formula compiles cleanl
   }
 });
 
-test('all 99 templates have PDF-grounded process notes and valid KaTeX formulas', () => {
+test('all 99 templates have process notes and valid KaTeX formulas', () => {
   for (const tpl of PHYSICS_TEMPLATES) {
     const note = PROCESS_NOTES[tpl.id];
     assert.ok(note && note.trim().length > 25, `Missing or too short PROCESS_NOTES entry for ${tpl.id}`);
@@ -299,35 +299,14 @@ test('sanitizeTrainerProgress strips invalid templates and clamps corrupted numb
   assert.deepEqual(sanitized.variantAnswers?.['2026_1'], { '1': 2 });
 });
 
-test('all diagram tasks reference real non-empty raw and annotated SVG pairs and diagrams mode filters correctly', () => {
-  const diagramTasks = ALL_TRAINER_TASKS.filter((t) => Boolean(t.img));
-  assert.ok(diagramTasks.length >= 10, `Expected >= 10 diagram tasks, got ${diagramTasks.length}`);
-
-  const publicRoot = path.join(process.cwd(), 'public');
-  for (const task of diagramTasks) {
-    assert.ok(task.img && task.imgExp, `Diagram task ${task.id} must have both img and imgExp`);
-    assert.notEqual(task.img, task.imgExp, `Diagram task ${task.id} raw and annotated images must differ`);
-
-    const rawPath = path.join(publicRoot, task.img);
-    const annPath = path.join(publicRoot, task.imgExp);
-    assert.ok(fs.existsSync(rawPath), `Missing raw SVG: ${rawPath}`);
-    assert.ok(fs.existsSync(annPath), `Missing annotated SVG: ${annPath}`);
-
-    const rawContent = fs.readFileSync(rawPath, 'utf8');
-    const annContent = fs.readFileSync(annPath, 'utf8');
-    assert.ok(rawContent.includes('<svg') && rawContent.length > 200, `Invalid raw SVG: ${rawPath}`);
-    assert.ok(annContent.includes('<svg') && annContent.length > rawContent.length, `Annotated SVG must extend raw SVG: ${annPath}`);
+test('curated tasks cover all 99 templates without legacy SVG or PDF references', () => {
+  for (const task of ALL_TRAINER_TASKS) {
+    assert.ok(!task.img?.endsWith('.svg'), `Unexpected legacy SVG in ${task.id}`);
+    assert.ok(!task.imgExp?.endsWith('.svg'), `Unexpected legacy SVG in ${task.id}`);
+    assert.ok(!task.exp.includes('.pdf'), `Unexpected PDF reference in ${task.id}`);
   }
-
-  const queue = selectTrainerQueue(ALL_TRAINER_TASKS, PHYSICS_TEMPLATES, {
-    mode: 'diagrams',
-    section: 'all',
-    learnedTemplateIds: new Set(),
-    coveredTemplateIds: new Set(),
-    progress: createEmptyTrainerProgress(),
-  });
-  assert.equal(queue.length, diagramTasks.length);
-  assert.ok(queue.every((item) => Boolean(item.task.img && item.task.imgExp)));
+  const covered = new Set(ALL_TRAINER_TASKS.map((t) => t.tplId));
+  assert.equal(covered.size, PHYSICS_TEMPLATES.length);
 });
 
 test('async NmtStorageAdapter persists and isolates keys by prefix and resolveDiagramUrl normalizes paths', async () => {
@@ -358,7 +337,7 @@ test('async NmtStorageAdapter persists and isolates keys by prefix and resolveDi
 
   const trainerSample = createEmptyTrainerProgress();
   trainerSample.score = 45;
-  trainerSample.solvedTaskIds = ['DG-MECH03-1'];
+  trainerSample.solvedTaskIds = ['m01'];
   await saveTrainerProgressWithAdapter(adapter, trainerSample, 'hub_phy_');
 
   assert.ok(store.has('hub_phy_templates_progress_v1'));
@@ -372,9 +351,9 @@ test('async NmtStorageAdapter persists and isolates keys by prefix and resolveDi
   assert.deepEqual(loadedProg.learnedTemplateIds, ['MECH-03']);
   assert.deepEqual(loadedOther.completedTestIds, []);
   assert.equal(loadedTr.score, 45);
-  assert.deepEqual(loadedTr.solvedTaskIds, ['DG-MECH03-1']);
+  assert.deepEqual(loadedTr.solvedTaskIds, ['m01']);
 
-  assert.equal(resolveDiagramUrl('diagrams/mech03-vx-raw.svg'), '/diagrams/mech03-vx-raw.svg');
-  assert.equal(resolveDiagramUrl('/diagrams/mech03-vx-raw.svg', '/nmt-hub/physics'), '/nmt-hub/physics/diagrams/mech03-vx-raw.svg');
-  assert.equal(resolveDiagramUrl('https://cdn.example.com/a.svg', '/sub/'), 'https://cdn.example.com/a.svg');
+  assert.equal(resolveDiagramUrl('diagrams/zno/39744_2_1.jpg'), '/diagrams/zno/39744_2_1.jpg');
+  assert.equal(resolveDiagramUrl('/diagrams/zno/39744_2_1.jpg', '/nmt-hub/physics'), '/nmt-hub/physics/diagrams/zno/39744_2_1.jpg');
+  assert.equal(resolveDiagramUrl('https://cdn.example.com/a.png', '/sub/'), 'https://cdn.example.com/a.png');
 });
