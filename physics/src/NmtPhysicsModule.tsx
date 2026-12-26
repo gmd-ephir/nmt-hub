@@ -70,13 +70,22 @@ export function NmtPhysicsModule({
   storage,
   storageKeyPrefix = DEFAULT_STORAGE_PREFIX,
   initialTab = 'overview',
+  activeTab: controlledTab,
+  onTabChange,
   diagramsBasePath = '/',
   onNavigateHome,
   onStateChange,
   hideStandaloneExport = false,
   className = '',
 }: NmtPhysicsModuleProps = {}) {
-  const [activeTab, setActiveTab] = useState<NmtPhysicsTab>(initialTab);
+  const [internalTab, setInternalTab] = useState<NmtPhysicsTab>(initialTab);
+  const activeTab = controlledTab ?? internalTab;
+  const setActiveTab = (next: NmtPhysicsTab) => {
+    if (controlledTab === undefined) {
+      setInternalTab(next);
+    }
+    onTabChange?.(next);
+  };
   const [focusTemplateId, setFocusTemplateId] = useState<string | null>(null);
   const [drillTemplateId, setDrillTemplateId] = useState<string | null>(null);
   const [focusTestId, setFocusTestId] = useState<string | null>(null);
@@ -427,12 +436,9 @@ export function NmtPhysicsModule({
         embedded ? 'min-h-0' : 'min-h-screen'
       } flex flex-col bg-[#F6F7F9] text-[#0F172A] overflow-x-hidden ${className}`}
     >
-      {/* Top navigation header (sticky in standalone, compact inline in embedded mode) */}
-      <header
-        className={`${
-          embedded ? 'rounded-t-xl border-x border-t' : 'sticky top-0 z-30 border-b'
-        } bg-white border-[#E2E6EC]`}
-      >
+      {/* Top navigation header (shown only in standalone mode; hub renders unified header) */}
+      {!embedded && (
+        <header className="sticky top-0 z-30 border-b bg-white border-[#E2E6EC]">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 h-14 lg:h-16 flex items-center justify-between gap-3 lg:gap-6">
           {/* Zone 1: Back to Hub (optional) + Brand Wordmark */}
           <div className="flex items-center gap-2.5 min-w-0 shrink-0">
@@ -534,6 +540,7 @@ export function NmtPhysicsModule({
           })}
         </nav>
       </header>
+      )}
 
       {/* Subtle inline toast */}
       {notice && (

@@ -49,6 +49,10 @@ export interface NmtPhysicsModuleProps {
   storageKeyPrefix?: string;
   /** Початкова вкладка (за замовч. `overview`) */
   initialTab?: NmtPhysicsTab;
+  /** Зовнішній контроль активної вкладки (для єдиної шапки хабу) */
+  activeTab?: NmtPhysicsTab;
+  /** Колбек зміни активної вкладки */
+  onTabChange?: (tab: NmtPhysicsTab) => void;
   /** Базовий URL до папки зі схемами та графіками (за замовч. `/`) */
   diagramsBasePath?: string;
   /** Колбек для повернення на головну сторінку хабу (видимий у embedded-режимі) */

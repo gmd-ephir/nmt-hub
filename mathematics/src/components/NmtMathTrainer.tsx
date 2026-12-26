@@ -59,6 +59,10 @@ export interface NmtMathTrainerProps {
   storageKeyPrefix?: string;
   /** Initial active tab */
   initialTab?: NmtTabId;
+  /** Controlled active tab (for unified hub header navigation) */
+  activeTab?: NmtTabId;
+  /** Callback fired when active tab changes */
+  onTabChange?: (tab: NmtTabId) => void;
   /** Compact header mode when embedded inside parent portal */
   embedded?: boolean;
 }
@@ -80,6 +84,8 @@ export const NmtMathTrainer: React.FC<NmtMathTrainerProps> = ({
   assetBaseUrl,
   storageKeyPrefix = DEFAULT_STORAGE_PREFIX,
   initialTab = 'trainer',
+  activeTab: controlledTab,
+  onTabChange,
   embedded = false,
 }) => {
   const adapter = useMemo(
@@ -91,7 +97,17 @@ export const NmtMathTrainer: React.FC<NmtMathTrainerProps> = ({
     [storageAdapter, disableBrowserStorage, initialState, onStateChange]
   );
 
-  const [tab, setTab] = useState<NmtTabId>(initialTab);
+  const [internalTab, setInternalTab] = useState<NmtTabId>(initialTab);
+  const tab = controlledTab ?? internalTab;
+  const setTab = useCallback(
+    (next: NmtTabId) => {
+      if (controlledTab === undefined) {
+        setInternalTab(next);
+      }
+      onTabChange?.(next);
+    },
+    [controlledTab, onTabChange]
+  );
   const [tasks, setTasks] = useState<CompactTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -290,67 +306,104 @@ export const NmtMathTrainer: React.FC<NmtMathTrainerProps> = ({
   }
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-slate-50 text-slate-900">
-      <div className="mx-auto w-full max-w-6xl px-3 py-4 sm:px-5 sm:py-6 space-y-4">
-        {/* Header */}
-        <header className="rounded-2xl border border-slate-200 bg-white px-4 py-3.5 sm:px-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              {!embedded && (
-                <h1 className="text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
+    <div
+      className={`${
+        embedded ? 'min-h-0' : 'min-h-screen'
+      } w-full overflow-x-hidden bg-[#F6F7F9] text-[#0F172A]`}
+    >
+      <div
+        className={`mx-auto w-full ${
+          embedded
+            ? 'max-w-[1280px] px-4 sm:px-6 py-6 sm:py-7'
+            : 'max-w-[1280px] px-4 py-4 sm:px-6 sm:py-6 space-y-4'
+        }`}
+      >
+        {/* Header (shown only in standalone mode; hub renders unified header) */}
+        {!embedded && (
+          <header className="rounded-xl border border-[#E2E6EC] bg-white px-4 py-3.5 sm:px-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h1 className="font-display text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
                   NMT Math Lab — Тренажер і аналітика НМТ
                 </h1>
-              )}
-              <p className="text-xs text-slate-600 sm:text-sm">
-                {tests.length}{' '}
-                {tests.length % 10 >= 2 &&
-                tests.length % 10 <= 4 &&
-                (tests.length % 100 < 10 || tests.length % 100 >= 20)
-                  ? 'офіційні тести'
-                  : 'офіційних тестів'}{' '}
-                ({trends.minYear}–{trends.maxYear}) · {tasks.length} задач · {catalog.length}{' '}
-                {catalog.length % 10 >= 2 &&
-                catalog.length % 10 <= 4 &&
-                (catalog.length % 100 < 10 || catalog.length % 100 >= 20)
-                  ? 'шаблони'
-                  : 'шаблонів'}
-              </p>
+                <p className="text-xs text-slate-500 sm:text-sm">
+                  {tests.length}{' '}
+                  {tests.length % 10 >= 2 &&
+                  tests.length % 10 <= 4 &&
+                  (tests.length % 100 < 10 || tests.length % 100 >= 20)
+                    ? 'офіційні тести'
+                    : 'офіційних тестів'}{' '}
+                  ({trends.minYear}–{trends.maxYear}) · {tasks.length} задач · {catalog.length}{' '}
+                  {catalog.length % 10 >= 2 &&
+                  catalog.length % 10 <= 4 &&
+                  (catalog.length % 100 < 10 || catalog.length % 100 >= 20)
+                    ? 'шаблони'
+                    : 'шаблонів'}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-800 tabular-nums">
+                  Тестів: {state.completedTestIds.length}/{tests.length}
+                </span>
+                <span className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 font-semibold text-blue-800 tabular-nums">
+                  Спроб: {Object.keys(state.attempts).length}
+                </span>
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-800 tabular-nums">
-                Тестів: {state.completedTestIds.length}/{tests.length}
-              </span>
-              <span className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 font-semibold text-blue-800 tabular-nums">
-                Спроб: {Object.keys(state.attempts).length}
-              </span>
-            </div>
-          </div>
 
-          {/* Adaptive 2x3 Mobile -> 3x2 Tablet -> Single-Row Desktop Nav */}
-          <nav
-            aria-label="Розділи платформи"
-            className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:flex lg:flex-wrap"
-          >
-            {NAV_TABS.map((item) => {
-              const active = tab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setTab(item.id)}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition cursor-pointer sm:text-sm ${
-                    active
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                  }`}
-                >
-                  {item.icon}
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </header>
+            <nav
+              aria-label="Розділи платформи"
+              className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:flex lg:flex-wrap"
+            >
+              {NAV_TABS.map((item) => {
+                const active = tab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setTab(item.id)}
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition cursor-pointer sm:text-sm ${
+                      active
+                        ? 'bg-[#1D4ED8] text-white shadow-xs'
+                        : 'border border-[#E2E6EC] bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                    }`}
+                  >
+                    {item.icon}
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </header>
+        )}
+
+        {/* Compact View Heading in embedded mode (matches Physics module) */}
+        {embedded && (
+          <div className="mb-5 sm:mb-6">
+            <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+              {tab === 'trainer' && 'Тренажер ЗНО/НМТ (2007–2026)'}
+              {tab === 'templates' && 'База унікальних математичних шаблонів'}
+              {tab === 'tracker' && 'Трекер тестів НМТ і ЗНО (2007–2026)'}
+              {tab === 'audit' && 'Аудит офіційної програми НМТ'}
+              {tab === 'trends' && 'Тренди та аналітика років (2007–2026)'}
+              {tab === 'forecast' && 'Прогноз варіанта НМТ'}
+            </h1>
+            <p className="text-[13.5px] text-slate-500 mt-1">
+              {tab === 'trainer' &&
+                `${tests.length} офіційних тестів (${trends.minYear}–${trends.maxYear}) · ${tasks.length} задач · greedy-підбір наступного варіанта.`}
+              {tab === 'templates' &&
+                `${catalog.length} унікальних шаблонів із прикладами завдань та статистикою спроб.`}
+              {tab === 'tracker' &&
+                'Відмічайте пройдені тести — алгоритм миттєво перерахує оптимальний наступний крок.'}
+              {tab === 'audit' &&
+                'Зіставлення усіх підтем офіційної програми ЗНО/НМТ із реальними задачами 2007–2026 років.'}
+              {tab === 'trends' &&
+                'Динамічна аналітика частотності шаблонів, розділів та структури тестів за роками.'}
+              {tab === 'forecast' &&
+                'Змодельований варіант НМТ на основі історичної ваги тем та шаблонів.'}
+            </p>
+          </div>
+        )}
 
         {/* Active View */}
         <main>
