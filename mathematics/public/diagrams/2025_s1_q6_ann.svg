@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 274" width="440" height="274" role="img" aria-label="Паралельне перенесення графіка функції" font-family="'DM Sans', 'Segoe UI', Arial, sans-serif">
+  <rect x="0" y="0" width="440" height="274" rx="10" fill="#FFFFFF"/>
+  
+    <text x="22" y="24" font-size="13" font-weight="700" fill="#0F172A">Паралельне перенесення графіка y = f(x)</text>
+    <text x="22" y="40" font-size="11" fill="#64748B">Зсув на 2 одиниці ліворуч уздовж осі Ox</text>
+    
+      <line x1="28" y1="62" x2="28" y2="206" stroke="#E2E8F0" stroke-width="1"/><line x1="48" y1="62" x2="48" y2="206" stroke="#E2E8F0" stroke-width="1"/><line x1="68" y1="62" x2="68" y2="206" stroke="#E2E8F0" stroke-width="1"/><line x1="88" y1="62" x2="88" y2="206" stroke="#E2E8F0" stroke-width="1"/><line x1="108" y1="62" x2="108" y2="206" stroke="#E2E8F0" stroke-width="1"/><line x1="128" y1="62" x2="128" y2="206" stroke="#E2E8F0" stroke-width="1"/><line x1="148" y1="62" x2="148" y2="206" stroke="#E2E8F0" stroke-width="1"/><line x1="168" y1="62" x2="168" y2="206" stroke="#E2E8F0" stroke-width="1"/><line x1="188" y1="62" x2="188" y2="206" stroke="#E2E8F0" stroke-width="1"/><line x1="28" y1="62" x2="196" y2="62" stroke="#E2E8F0" stroke-width="1"/><line x1="28" y1="82" x2="196" y2="82" stroke="#E2E8F0" stroke-width="1"/><line x1="28" y1="102" x2="196" y2="102" stroke="#E2E8F0" stroke-width="1"/><line x1="28" y1="122" x2="196" y2="122" stroke="#E2E8F0" stroke-width="1"/><line x1="28" y1="142" x2="196" y2="142" stroke="#E2E8F0" stroke-width="1"/><line x1="28" y1="162" x2="196" y2="162" stroke="#E2E8F0" stroke-width="1"/><line x1="28" y1="182" x2="196" y2="182" stroke="#E2E8F0" stroke-width="1"/><line x1="28" y1="202" x2="196" y2="202" stroke="#E2E8F0" stroke-width="1"/>
+      <rect x="28" y="62" width="168" height="144" fill="none" stroke="#CBD5E1" stroke-width="1"/>
+      <line x1="28" y1="144" x2="196" y2="144" stroke="#334155" stroke-width="1.3"/>
+      <line x1="112" y1="62" x2="112" y2="206" stroke="#334155" stroke-width="1.3"/>
+      <text x="188" y="139" font-size="10" fill="#334155">x</text>
+      <text x="117" y="73" font-size="10" fill="#334155">y</text>
+      <text x="129" y="156" font-size="9" fill="#64748B">1</text>
+      <path d="M 68.0,148.7 L 70.0,153.0 L 72.0,157.0 L 74.0,160.6 L 76.0,163.9 L 78.0,166.7 L 80.0,169.2 L 82.0,171.3 L 84.0,173.0 L 86.0,174.3 L 88.0,175.2 L 90.0,175.7 L 92.0,175.8 L 94.0,175.5 L 96.0,174.9 L 98.0,174.0 L 100.0,172.7 L 102.0,171.1 L 104.0,169.3 L 106.0,167.3 L 108.0,165.0 L 110.0,162.6 L 112.0,160.0 L 114.0,157.3 L 116.0,154.5 L 118.0,151.7 L 120.0,148.9 L 122.0,146.1 L 124.0,143.3 L 126.0,140.5 L 128.0,137.9 L 130.0,135.4 L 132.0,133.0 L 134.0,130.8 L 136.0,128.7 L 138.0,126.8 L 140.0,125.0 L 142.0,123.5 L 144.0,122.1 L 146.0,120.9 L 148.0,119.8 L 150.0,118.9 L 152.0,118.2 L 154.0,117.6 " fill="none" stroke="#0F172A" stroke-width="2.4"/>
+      <circle cx="112" cy="160" r="3.5" fill="#0F172A"/>
+      <text x="112" y="222" font-size="11" font-weight="700" text-anchor="middle" fill="#334155">Рис. 1: y = f(x)</text>
+    
+    
+      <line x1="244" y1="62" x2="244" y2="206" stroke="#E2E8F0" stroke-width="1"/><line x1="264" y1="62" x2="264" y2="206" stroke="#E2E8F0" stroke-width="1"/><line x1="284" y1="62" x2="284" y2="206" stroke="#E2E8F0" stroke-width="1"/><line x1="304" y1="62" x2="304" y2="206" stroke="#E2E8F0" stroke-width="1"/><line x1="324" y1="62" x2="324" y2="206" stroke="#E2E8F0" stroke-width="1"/><line x1="344" y1="62" x2="344" y2="206" stroke="#E2E8F0" stroke-width="1"/><line x1="364" y1="62" x2="364" y2="206" stroke="#E2E8F0" stroke-width="1"/><line x1="384" y1="62" x2="384" y2="206" stroke="#E2E8F0" stroke-width="1"/><line x1="404" y1="62" x2="404" y2="206" stroke="#E2E8F0" stroke-width="1"/><line x1="244" y1="62" x2="412" y2="62" stroke="#E2E8F0" stroke-width="1"/><line x1="244" y1="82" x2="412" y2="82" stroke="#E2E8F0" stroke-width="1"/><line x1="244" y1="102" x2="412" y2="102" stroke="#E2E8F0" stroke-width="1"/><line x1="244" y1="122" x2="412" y2="122" stroke="#E2E8F0" stroke-width="1"/><line x1="244" y1="142" x2="412" y2="142" stroke="#E2E8F0" stroke-width="1"/><line x1="244" y1="162" x2="412" y2="162" stroke="#E2E8F0" stroke-width="1"/><line x1="244" y1="182" x2="412" y2="182" stroke="#E2E8F0" stroke-width="1"/><line x1="244" y1="202" x2="412" y2="202" stroke="#E2E8F0" stroke-width="1"/>
+      <rect x="244" y="62" width="168" height="144" fill="none" stroke="#CBD5E1" stroke-width="1"/>
+      <line x1="244" y1="144" x2="412" y2="144" stroke="#334155" stroke-width="1.3"/>
+      <line x1="328" y1="62" x2="328" y2="206" stroke="#334155" stroke-width="1.3"/>
+      <text x="404" y="139" font-size="10" fill="#334155">x</text>
+      <text x="333" y="73" font-size="10" fill="#334155">y</text>
+      <text x="345" y="156" font-size="9" fill="#64748B">1</text>
+      <path d="M 248.0,157.0 L 250.0,160.6 L 252.0,163.9 L 254.0,166.7 L 256.0,169.2 L 258.0,171.3 L 260.0,173.0 L 262.0,174.3 L 264.0,175.2 L 266.0,175.7 L 268.0,175.8 L 270.0,175.5 L 272.0,174.9 L 274.0,174.0 L 276.0,172.7 L 278.0,171.1 L 280.0,169.3 L 282.0,167.3 L 284.0,165.0 L 286.0,162.6 L 288.0,160.0 L 290.0,157.3 L 292.0,154.5 L 294.0,151.7 L 296.0,148.9 L 298.0,146.1 L 300.0,143.3 L 302.0,140.5 L 304.0,137.9 L 306.0,135.4 L 308.0,133.0 L 310.0,130.8 L 312.0,128.7 L 314.0,126.8 L 316.0,125.0 L 318.0,123.5 L 320.0,122.1 L 322.0,120.9 L 324.0,119.8 L 326.0,118.9 L 328.0,118.2 L 330.0,117.6 " fill="none" stroke="#1D4ED8" stroke-width="2.4"/>
+      <circle cx="288" cy="160" r="3.5" fill="#DC2626"/>
+      <text x="328" y="222" font-size="11" font-weight="700" text-anchor="middle" fill="#1D4ED8">Рис. 2: y = ?</text>
+    
+    <line x1="202" y1="134" x2="236" y2="134" stroke="#64748B" stroke-width="2" marker-end="none"/>
+    <polygon points="236,134 228,129 228,139" fill="#64748B"/>
+  <text x="219" y="124" font-size="10" font-weight="700" text-anchor="middle" fill="#DC2626">← −2</text>
+  <rect x="22" y="240" width="396" height="24" rx="6" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.2"/>
+  <text x="220" y="256" font-size="11.5" font-weight="700" text-anchor="middle" fill="#1E40AF">Зсув ліворуч на 2 од. ⇔ y = f(x + 2) (варіант Б)</text>
+
+</svg>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 274" width="440" height="274" role="img" aria-label="Рівнобічна трапеція описана навколо кола" font-family="'DM Sans', 'Segoe UI', Arial, sans-serif">
+  <rect x="0" y="0" width="440" height="274" rx="10" fill="#FFFFFF"/>
+  
+    <text x="22" y="24" font-size="13" font-weight="700" fill="#0F172A">Описана рівнобічна трапеція (P = 100 см)</text>
+    <text x="22" y="40" font-size="11" fill="#64748B">BC ∥ AD, AD − BC = 14 см</text>
+    <polygon points="140,202 175,82 265,82 300,202" fill="#F8FAFC" stroke="#0F172A" stroke-width="2.3"/>
+    <circle cx="220" cy="142" r="60" fill="#EFF6FF" fill-opacity="0.65" stroke="#1D4ED8" stroke-width="2"/>
+    <circle cx="220" cy="142" r="3" fill="#1D4ED8"/>
+    
+      <line x1="175" y1="82" x2="175" y2="202" stroke="#DC2626" stroke-width="2" stroke-dasharray="5,3"/>
+      <rect x="179" y="112" width="40" height="16" rx="3" fill="#FFFFFF" fill-opacity="0.92"/>
+      <text x="181" y="124" font-size="11.5" font-weight="700" fill="#DC2626">h = 24</text>
+      <text x="220" y="74" font-size="11.5" font-weight="700" text-anchor="middle" fill="#1D4ED8">BC = 18 см</text>
+      <text x="220" y="218" font-size="11.5" font-weight="700" text-anchor="middle" fill="#1D4ED8">AD = 32 см</text>
+      <text x="149.5" y="145" font-size="11.5" font-weight="700" text-anchor="end" fill="#0F172A">25 см</text>
+    
+    <text x="126" y="208" font-size="12.5" font-weight="700">A</text>
+    <text x="161" y="78" font-size="12.5" font-weight="700">B</text>
+    <text x="271" y="78" font-size="12.5" font-weight="700">C</text>
+    <text x="306" y="208" font-size="12.5" font-weight="700">D</text>
+  
+  <rect x="22" y="240" width="396" height="24" rx="6" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.2"/>
+  <text x="220" y="256" font-size="11.5" font-weight="700" text-anchor="middle" fill="#1E40AF">m = 25 см (В) · AD = 32 см (Г) · h = √(25²−7²) = 24 см (Б)</text>
+
+</svg>

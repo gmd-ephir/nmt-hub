@@ -1,0 +1,1230 @@
+{
+  "version": "3.0.0",
+  "generatedAt": "2026-12-26T13:19:07.069Z",
+  "totalTests": 53,
+  "totalTasks": 1627,
+  "fullTasks": 1627,
+  "richVerbatimTasks": 1627,
+  "latexConvertedTasks": 1475,
+  "pdfCardTasks": 0,
+  "years": [
+    2007,
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+  ],
+  "recommendedFirstTestId": "2007_main",
+  "greedySequence": [
+    {
+      "step": 1,
+      "testId": "2007_main",
+      "testLabel": "2007 • Основна сесія ЗНО",
+      "newTemplatesCount": 37,
+      "cumulativePercent": 14
+    },
+    {
+      "step": 2,
+      "testId": "2021_trial",
+      "testLabel": "2021 Пробний тест ЗНО",
+      "newTemplatesCount": 33,
+      "cumulativePercent": 26.5
+    },
+    {
+      "step": 3,
+      "testId": "2019_trial",
+      "testLabel": "2019 • Пробний тест ЗНО",
+      "newTemplatesCount": 26,
+      "cumulativePercent": 36.4
+    },
+    {
+      "step": 4,
+      "testId": "2019_main",
+      "testLabel": "2019 • Основна сесія ЗНО",
+      "newTemplatesCount": 23,
+      "cumulativePercent": 45.1
+    },
+    {
+      "step": 5,
+      "testId": "2018_add",
+      "testLabel": "2018 • Додаткова сесія ЗНО",
+      "newTemplatesCount": 23,
+      "cumulativePercent": 53.8
+    },
+    {
+      "step": 6,
+      "testId": "2020_trial",
+      "testLabel": "2020 • Пробний тест ЗНО",
+      "newTemplatesCount": 20,
+      "cumulativePercent": 61.4
+    },
+    {
+      "step": 7,
+      "testId": "2014_trial",
+      "testLabel": "2014 • Пробний тест ЗНО",
+      "newTemplatesCount": 16,
+      "cumulativePercent": 67.4
+    },
+    {
+      "step": 8,
+      "testId": "2021_add",
+      "testLabel": "2021 Додаткова сесія ЗНО",
+      "newTemplatesCount": 13,
+      "cumulativePercent": 72.3
+    },
+    {
+      "step": 9,
+      "testId": "2020_main",
+      "testLabel": "2020 • Основна сесія ЗНО",
+      "newTemplatesCount": 11,
+      "cumulativePercent": 76.5
+    },
+    {
+      "step": 10,
+      "testId": "2018_main",
+      "testLabel": "2018 • Основна сесія ЗНО",
+      "newTemplatesCount": 10,
+      "cumulativePercent": 80.3
+    },
+    {
+      "step": 11,
+      "testId": "2013_trial",
+      "testLabel": "2013 • Пробний тест ЗНО",
+      "newTemplatesCount": 9,
+      "cumulativePercent": 83.7
+    },
+    {
+      "step": 12,
+      "testId": "2023_demo",
+      "testLabel": "2023 Демоваріант НМТ",
+      "newTemplatesCount": 7,
+      "cumulativePercent": 86.4
+    },
+    {
+      "step": 13,
+      "testId": "2025_session2",
+      "testLabel": "2025 2-га сесія НМТ",
+      "newTemplatesCount": 5,
+      "cumulativePercent": 88.3
+    },
+    {
+      "step": 14,
+      "testId": "2013_session2",
+      "testLabel": "2013 • 2 сесія ЗНО",
+      "newTemplatesCount": 5,
+      "cumulativePercent": 90.2
+    },
+    {
+      "step": 15,
+      "testId": "2024_session1",
+      "testLabel": "2024 1-ша сесія НМТ",
+      "newTemplatesCount": 4,
+      "cumulativePercent": 91.7
+    },
+    {
+      "step": 16,
+      "testId": "2022_demo",
+      "testLabel": "2022 Демоваріант НМТ",
+      "newTemplatesCount": 3,
+      "cumulativePercent": 92.8
+    },
+    {
+      "step": 17,
+      "testId": "2021_main",
+      "testLabel": "2021 Основна сесія ЗНО",
+      "newTemplatesCount": 3,
+      "cumulativePercent": 93.9
+    },
+    {
+      "step": 18,
+      "testId": "2020_add",
+      "testLabel": "2020 • Додаткова сесія ЗНО",
+      "newTemplatesCount": 3,
+      "cumulativePercent": 95.1
+    },
+    {
+      "step": 19,
+      "testId": "2019_add",
+      "testLabel": "2019 • Додаткова сесія ЗНО",
+      "newTemplatesCount": 3,
+      "cumulativePercent": 96.2
+    },
+    {
+      "step": 20,
+      "testId": "2025_session1",
+      "testLabel": "2025 1-ша сесія НМТ",
+      "newTemplatesCount": 2,
+      "cumulativePercent": 97
+    },
+    {
+      "step": 21,
+      "testId": "2024_session2",
+      "testLabel": "2024 2-га сесія НМТ",
+      "newTemplatesCount": 2,
+      "cumulativePercent": 97.7
+    },
+    {
+      "step": 22,
+      "testId": "2023_session1",
+      "testLabel": "2023 1-ша сесія НМТ",
+      "newTemplatesCount": 2,
+      "cumulativePercent": 98.5
+    },
+    {
+      "step": 23,
+      "testId": "2026_session2",
+      "testLabel": "2026 2-га сесія НМТ",
+      "newTemplatesCount": 1,
+      "cumulativePercent": 98.9
+    },
+    {
+      "step": 24,
+      "testId": "2026_session1",
+      "testLabel": "2026 1-ша сесія НМТ",
+      "newTemplatesCount": 1,
+      "cumulativePercent": 99.2
+    },
+    {
+      "step": 25,
+      "testId": "2023_session2",
+      "testLabel": "2023 2-га сесія НМТ",
+      "newTemplatesCount": 1,
+      "cumulativePercent": 99.6
+    },
+    {
+      "step": 26,
+      "testId": "2021_demo",
+      "testLabel": "2021 Демоваріант ЗНО",
+      "newTemplatesCount": 1,
+      "cumulativePercent": 100
+    }
+  ],
+  "assetRoots": [
+    "/diagrams/official/"
+  ],
+  "shardUrlPattern": "/data/archive/y{year}.json",
+  "tests": [
+    {
+      "testId": "2026_demo",
+      "testLabel": "2026 Демоваріант НМТ",
+      "year": 2026,
+      "mode": "rich_verbatim",
+      "totalTasks": 22,
+      "maxScore": 32,
+      "fullCount": 22,
+      "counts": {
+        "choice": 15,
+        "match": 3,
+        "numeric": 4,
+        "multi_numeric": 0,
+        "open": 0
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2026.json",
+      "assetCount": 17
+    },
+    {
+      "testId": "2026_session1",
+      "testLabel": "2026 1-ша сесія НМТ",
+      "year": 2026,
+      "mode": "rich_verbatim",
+      "totalTasks": 22,
+      "maxScore": 32,
+      "fullCount": 22,
+      "counts": {
+        "choice": 15,
+        "match": 3,
+        "numeric": 4,
+        "multi_numeric": 0,
+        "open": 0
+      },
+      "greedyOrder": 24,
+      "shardUrl": "/data/archive/y2026.json",
+      "assetCount": 18
+    },
+    {
+      "testId": "2026_session2",
+      "testLabel": "2026 2-га сесія НМТ",
+      "year": 2026,
+      "mode": "rich_verbatim",
+      "totalTasks": 22,
+      "maxScore": 32,
+      "fullCount": 22,
+      "counts": {
+        "choice": 15,
+        "match": 3,
+        "numeric": 4,
+        "multi_numeric": 0,
+        "open": 0
+      },
+      "greedyOrder": 23,
+      "shardUrl": "/data/archive/y2026.json",
+      "assetCount": 10
+    },
+    {
+      "testId": "2025_session1",
+      "testLabel": "2025 1-ша сесія НМТ",
+      "year": 2025,
+      "mode": "rich_verbatim",
+      "totalTasks": 22,
+      "maxScore": 32,
+      "fullCount": 22,
+      "counts": {
+        "choice": 15,
+        "match": 3,
+        "numeric": 4,
+        "multi_numeric": 0,
+        "open": 0
+      },
+      "greedyOrder": 20,
+      "shardUrl": "/data/archive/y2025.json",
+      "assetCount": 11
+    },
+    {
+      "testId": "2025_session2",
+      "testLabel": "2025 2-га сесія НМТ",
+      "year": 2025,
+      "mode": "rich_verbatim",
+      "totalTasks": 22,
+      "maxScore": 32,
+      "fullCount": 22,
+      "counts": {
+        "choice": 15,
+        "match": 3,
+        "numeric": 4,
+        "multi_numeric": 0,
+        "open": 0
+      },
+      "greedyOrder": 13,
+      "shardUrl": "/data/archive/y2025.json",
+      "assetCount": 10
+    },
+    {
+      "testId": "2024_demo",
+      "testLabel": "2024 Демоваріант НМТ",
+      "year": 2024,
+      "mode": "rich_verbatim",
+      "totalTasks": 22,
+      "maxScore": 32,
+      "fullCount": 22,
+      "counts": {
+        "choice": 15,
+        "match": 3,
+        "numeric": 4,
+        "multi_numeric": 0,
+        "open": 0
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2024.json",
+      "assetCount": 15
+    },
+    {
+      "testId": "2024_session1",
+      "testLabel": "2024 1-ша сесія НМТ",
+      "year": 2024,
+      "mode": "rich_verbatim",
+      "totalTasks": 22,
+      "maxScore": 32,
+      "fullCount": 22,
+      "counts": {
+        "choice": 15,
+        "match": 3,
+        "numeric": 4,
+        "multi_numeric": 0,
+        "open": 0
+      },
+      "greedyOrder": 15,
+      "shardUrl": "/data/archive/y2024.json",
+      "assetCount": 11
+    },
+    {
+      "testId": "2024_session2",
+      "testLabel": "2024 2-га сесія НМТ",
+      "year": 2024,
+      "mode": "rich_verbatim",
+      "totalTasks": 22,
+      "maxScore": 32,
+      "fullCount": 22,
+      "counts": {
+        "choice": 15,
+        "match": 3,
+        "numeric": 4,
+        "multi_numeric": 0,
+        "open": 0
+      },
+      "greedyOrder": 21,
+      "shardUrl": "/data/archive/y2024.json",
+      "assetCount": 16
+    },
+    {
+      "testId": "2023_demo",
+      "testLabel": "2023 Демоваріант НМТ",
+      "year": 2023,
+      "mode": "rich_verbatim",
+      "totalTasks": 22,
+      "maxScore": 32,
+      "fullCount": 22,
+      "counts": {
+        "choice": 15,
+        "match": 3,
+        "numeric": 4,
+        "multi_numeric": 0,
+        "open": 0
+      },
+      "greedyOrder": 12,
+      "shardUrl": "/data/archive/y2023.json",
+      "assetCount": 31
+    },
+    {
+      "testId": "2023_session1",
+      "testLabel": "2023 1-ша сесія НМТ",
+      "year": 2023,
+      "mode": "rich_verbatim",
+      "totalTasks": 22,
+      "maxScore": 32,
+      "fullCount": 22,
+      "counts": {
+        "choice": 15,
+        "match": 3,
+        "numeric": 4,
+        "multi_numeric": 0,
+        "open": 0
+      },
+      "greedyOrder": 22,
+      "shardUrl": "/data/archive/y2023.json",
+      "assetCount": 23
+    },
+    {
+      "testId": "2023_session2",
+      "testLabel": "2023 2-га сесія НМТ",
+      "year": 2023,
+      "mode": "rich_verbatim",
+      "totalTasks": 22,
+      "maxScore": 32,
+      "fullCount": 22,
+      "counts": {
+        "choice": 15,
+        "match": 3,
+        "numeric": 4,
+        "multi_numeric": 0,
+        "open": 0
+      },
+      "greedyOrder": 25,
+      "shardUrl": "/data/archive/y2023.json",
+      "assetCount": 15
+    },
+    {
+      "testId": "2022_demo",
+      "testLabel": "2022 Демоваріант НМТ",
+      "year": 2022,
+      "mode": "rich_verbatim",
+      "totalTasks": 20,
+      "maxScore": 30,
+      "fullCount": 20,
+      "counts": {
+        "choice": 14,
+        "match": 4,
+        "numeric": 2,
+        "multi_numeric": 0,
+        "open": 0
+      },
+      "greedyOrder": 16,
+      "shardUrl": "/data/archive/y2022.json",
+      "assetCount": 8
+    },
+    {
+      "testId": "2022_main",
+      "testLabel": "2022 Основна сесія НМТ",
+      "year": 2022,
+      "mode": "rich_verbatim",
+      "totalTasks": 20,
+      "maxScore": 30,
+      "fullCount": 20,
+      "counts": {
+        "choice": 14,
+        "match": 4,
+        "numeric": 2,
+        "multi_numeric": 0,
+        "open": 0
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2022.json",
+      "assetCount": 27
+    },
+    {
+      "testId": "2021_add",
+      "testLabel": "2021 Додаткова сесія ЗНО",
+      "year": 2021,
+      "mode": "rich_verbatim",
+      "totalTasks": 34,
+      "maxScore": 67,
+      "fullCount": 34,
+      "counts": {
+        "choice": 16,
+        "match": 4,
+        "numeric": 5,
+        "multi_numeric": 4,
+        "open": 5
+      },
+      "greedyOrder": 8,
+      "shardUrl": "/data/archive/y2021.json",
+      "assetCount": 32
+    },
+    {
+      "testId": "2021_demo",
+      "testLabel": "2021 Демоваріант ЗНО",
+      "year": 2021,
+      "mode": "rich_verbatim",
+      "totalTasks": 34,
+      "maxScore": 67,
+      "fullCount": 34,
+      "counts": {
+        "choice": 16,
+        "match": 4,
+        "numeric": 5,
+        "multi_numeric": 4,
+        "open": 5
+      },
+      "greedyOrder": 26,
+      "shardUrl": "/data/archive/y2021.json",
+      "assetCount": 22
+    },
+    {
+      "testId": "2021_main",
+      "testLabel": "2021 Основна сесія ЗНО",
+      "year": 2021,
+      "mode": "rich_verbatim",
+      "totalTasks": 34,
+      "maxScore": 67,
+      "fullCount": 34,
+      "counts": {
+        "choice": 16,
+        "match": 4,
+        "numeric": 5,
+        "multi_numeric": 4,
+        "open": 5
+      },
+      "greedyOrder": 17,
+      "shardUrl": "/data/archive/y2021.json",
+      "assetCount": 32
+    },
+    {
+      "testId": "2021_trial",
+      "testLabel": "2021 Пробний тест ЗНО",
+      "year": 2021,
+      "mode": "rich_verbatim",
+      "totalTasks": 34,
+      "maxScore": 67,
+      "fullCount": 34,
+      "counts": {
+        "choice": 16,
+        "match": 4,
+        "numeric": 5,
+        "multi_numeric": 4,
+        "open": 5
+      },
+      "greedyOrder": 2,
+      "shardUrl": "/data/archive/y2021.json",
+      "assetCount": 21
+    },
+    {
+      "testId": "2020_add",
+      "testLabel": "2020 • Додаткова сесія ЗНО",
+      "year": 2020,
+      "mode": "rich_verbatim",
+      "totalTasks": 35,
+      "maxScore": 62,
+      "fullCount": 35,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 5,
+        "multi_numeric": 3,
+        "open": 3
+      },
+      "greedyOrder": 18,
+      "shardUrl": "/data/archive/y2020.json",
+      "assetCount": 25
+    },
+    {
+      "testId": "2020_main",
+      "testLabel": "2020 • Основна сесія ЗНО",
+      "year": 2020,
+      "mode": "rich_verbatim",
+      "totalTasks": 35,
+      "maxScore": 62,
+      "fullCount": 35,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 5,
+        "multi_numeric": 3,
+        "open": 3
+      },
+      "greedyOrder": 9,
+      "shardUrl": "/data/archive/y2020.json",
+      "assetCount": 29
+    },
+    {
+      "testId": "2020_trial",
+      "testLabel": "2020 • Пробний тест ЗНО",
+      "year": 2020,
+      "mode": "rich_verbatim",
+      "totalTasks": 35,
+      "maxScore": 62,
+      "fullCount": 35,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 5,
+        "multi_numeric": 3,
+        "open": 3
+      },
+      "greedyOrder": 6,
+      "shardUrl": "/data/archive/y2020.json",
+      "assetCount": 27
+    },
+    {
+      "testId": "2019_add",
+      "testLabel": "2019 • Додаткова сесія ЗНО",
+      "year": 2019,
+      "mode": "rich_verbatim",
+      "totalTasks": 33,
+      "maxScore": 62,
+      "fullCount": 33,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 4,
+        "multi_numeric": 2,
+        "open": 3
+      },
+      "greedyOrder": 19,
+      "shardUrl": "/data/archive/y2019.json",
+      "assetCount": 41
+    },
+    {
+      "testId": "2019_main",
+      "testLabel": "2019 • Основна сесія ЗНО",
+      "year": 2019,
+      "mode": "rich_verbatim",
+      "totalTasks": 33,
+      "maxScore": 62,
+      "fullCount": 33,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 4,
+        "multi_numeric": 2,
+        "open": 3
+      },
+      "greedyOrder": 4,
+      "shardUrl": "/data/archive/y2019.json",
+      "assetCount": 36
+    },
+    {
+      "testId": "2019_trial",
+      "testLabel": "2019 • Пробний тест ЗНО",
+      "year": 2019,
+      "mode": "rich_verbatim",
+      "totalTasks": 33,
+      "maxScore": 62,
+      "fullCount": 33,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 4,
+        "multi_numeric": 2,
+        "open": 3
+      },
+      "greedyOrder": 3,
+      "shardUrl": "/data/archive/y2019.json",
+      "assetCount": 25
+    },
+    {
+      "testId": "2018_add",
+      "testLabel": "2018 • Додаткова сесія ЗНО",
+      "year": 2018,
+      "mode": "rich_verbatim",
+      "totalTasks": 33,
+      "maxScore": 62,
+      "fullCount": 33,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 4,
+        "multi_numeric": 2,
+        "open": 3
+      },
+      "greedyOrder": 5,
+      "shardUrl": "/data/archive/y2018.json",
+      "assetCount": 29
+    },
+    {
+      "testId": "2018_main",
+      "testLabel": "2018 • Основна сесія ЗНО",
+      "year": 2018,
+      "mode": "rich_verbatim",
+      "totalTasks": 33,
+      "maxScore": 62,
+      "fullCount": 33,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 4,
+        "multi_numeric": 2,
+        "open": 3
+      },
+      "greedyOrder": 10,
+      "shardUrl": "/data/archive/y2018.json",
+      "assetCount": 29
+    },
+    {
+      "testId": "2018_trial",
+      "testLabel": "2018 • Пробний тест ЗНО",
+      "year": 2018,
+      "mode": "rich_verbatim",
+      "totalTasks": 33,
+      "maxScore": 62,
+      "fullCount": 33,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 4,
+        "multi_numeric": 2,
+        "open": 3
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2018.json",
+      "assetCount": 38
+    },
+    {
+      "testId": "2017_add",
+      "testLabel": "2017 • Додаткова сесія ЗНО",
+      "year": 2017,
+      "mode": "rich_verbatim",
+      "totalTasks": 33,
+      "maxScore": 62,
+      "fullCount": 33,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 4,
+        "multi_numeric": 2,
+        "open": 3
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2017.json",
+      "assetCount": 38
+    },
+    {
+      "testId": "2017_main",
+      "testLabel": "2017 • Основна сесія ЗНО",
+      "year": 2017,
+      "mode": "rich_verbatim",
+      "totalTasks": 33,
+      "maxScore": 62,
+      "fullCount": 33,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 4,
+        "multi_numeric": 2,
+        "open": 3
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2017.json",
+      "assetCount": 33
+    },
+    {
+      "testId": "2017_trial",
+      "testLabel": "2017 • Пробний тест ЗНО",
+      "year": 2017,
+      "mode": "rich_verbatim",
+      "totalTasks": 33,
+      "maxScore": 62,
+      "fullCount": 33,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 4,
+        "multi_numeric": 2,
+        "open": 3
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2017.json",
+      "assetCount": 29
+    },
+    {
+      "testId": "2016_add",
+      "testLabel": "2016 • Додаткова сесія ЗНО",
+      "year": 2016,
+      "mode": "rich_verbatim",
+      "totalTasks": 33,
+      "maxScore": 62,
+      "fullCount": 33,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 4,
+        "multi_numeric": 2,
+        "open": 3
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2016.json",
+      "assetCount": 27
+    },
+    {
+      "testId": "2016_main",
+      "testLabel": "2016 • Основна сесія ЗНО",
+      "year": 2016,
+      "mode": "rich_verbatim",
+      "totalTasks": 33,
+      "maxScore": 62,
+      "fullCount": 33,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 4,
+        "multi_numeric": 2,
+        "open": 3
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2016.json",
+      "assetCount": 29
+    },
+    {
+      "testId": "2016_trial",
+      "testLabel": "2016 • Пробний тест ЗНО",
+      "year": 2016,
+      "mode": "rich_verbatim",
+      "totalTasks": 33,
+      "maxScore": 62,
+      "fullCount": 33,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 4,
+        "multi_numeric": 2,
+        "open": 3
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2016.json",
+      "assetCount": 25
+    },
+    {
+      "testId": "2015_add",
+      "testLabel": "2015 • Додаткова сесія ЗНО",
+      "year": 2015,
+      "mode": "rich_verbatim",
+      "totalTasks": 30,
+      "maxScore": 48,
+      "fullCount": 30,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 4,
+        "multi_numeric": 2,
+        "open": 0
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2015.json",
+      "assetCount": 27
+    },
+    {
+      "testId": "2015_main",
+      "testLabel": "2015 • Основна сесія ЗНО",
+      "year": 2015,
+      "mode": "rich_verbatim",
+      "totalTasks": 30,
+      "maxScore": 48,
+      "fullCount": 30,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 4,
+        "multi_numeric": 2,
+        "open": 0
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2015.json",
+      "assetCount": 29
+    },
+    {
+      "testId": "2015_trial",
+      "testLabel": "2015 • Пробний тест ЗНО",
+      "year": 2015,
+      "mode": "rich_verbatim",
+      "totalTasks": 30,
+      "maxScore": 48,
+      "fullCount": 30,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 4,
+        "multi_numeric": 2,
+        "open": 0
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2015.json",
+      "assetCount": 26
+    },
+    {
+      "testId": "2014_add",
+      "testLabel": "2014 • Додаткова сесія ЗНО",
+      "year": 2014,
+      "mode": "rich_verbatim",
+      "totalTasks": 34,
+      "maxScore": 56,
+      "fullCount": 34,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 8,
+        "multi_numeric": 2,
+        "open": 0
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2014.json",
+      "assetCount": 30
+    },
+    {
+      "testId": "2014_main",
+      "testLabel": "2014 • Основна сесія ЗНО",
+      "year": 2014,
+      "mode": "rich_verbatim",
+      "totalTasks": 34,
+      "maxScore": 56,
+      "fullCount": 34,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 8,
+        "multi_numeric": 2,
+        "open": 0
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2014.json",
+      "assetCount": 35
+    },
+    {
+      "testId": "2014_trial",
+      "testLabel": "2014 • Пробний тест ЗНО",
+      "year": 2014,
+      "mode": "rich_verbatim",
+      "totalTasks": 34,
+      "maxScore": 56,
+      "fullCount": 34,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 8,
+        "multi_numeric": 2,
+        "open": 0
+      },
+      "greedyOrder": 7,
+      "shardUrl": "/data/archive/y2014.json",
+      "assetCount": 32
+    },
+    {
+      "testId": "2013_session1",
+      "testLabel": "2013 • 1 сесія ЗНО",
+      "year": 2013,
+      "mode": "rich_verbatim",
+      "totalTasks": 33,
+      "maxScore": 54,
+      "fullCount": 33,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 9,
+        "multi_numeric": 0,
+        "open": 0
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2013.json",
+      "assetCount": 36
+    },
+    {
+      "testId": "2013_session2",
+      "testLabel": "2013 • 2 сесія ЗНО",
+      "year": 2013,
+      "mode": "rich_verbatim",
+      "totalTasks": 33,
+      "maxScore": 54,
+      "fullCount": 33,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 9,
+        "multi_numeric": 0,
+        "open": 0
+      },
+      "greedyOrder": 14,
+      "shardUrl": "/data/archive/y2013.json",
+      "assetCount": 40
+    },
+    {
+      "testId": "2013_trial",
+      "testLabel": "2013 • Пробний тест ЗНО",
+      "year": 2013,
+      "mode": "rich_verbatim",
+      "totalTasks": 33,
+      "maxScore": 54,
+      "fullCount": 33,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 9,
+        "multi_numeric": 0,
+        "open": 0
+      },
+      "greedyOrder": 11,
+      "shardUrl": "/data/archive/y2013.json",
+      "assetCount": 30
+    },
+    {
+      "testId": "2012_session1",
+      "testLabel": "2012 • 1 сесія ЗНО",
+      "year": 2012,
+      "mode": "rich_verbatim",
+      "totalTasks": 32,
+      "maxScore": 52,
+      "fullCount": 32,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 8,
+        "multi_numeric": 0,
+        "open": 0
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2012.json",
+      "assetCount": 27
+    },
+    {
+      "testId": "2012_session2",
+      "testLabel": "2012 • 2 сесія ЗНО",
+      "year": 2012,
+      "mode": "rich_verbatim",
+      "totalTasks": 32,
+      "maxScore": 52,
+      "fullCount": 32,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 8,
+        "multi_numeric": 0,
+        "open": 0
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2012.json",
+      "assetCount": 24
+    },
+    {
+      "testId": "2012_trial",
+      "testLabel": "2012 • Пробний тест ЗНО",
+      "year": 2012,
+      "mode": "rich_verbatim",
+      "totalTasks": 32,
+      "maxScore": 52,
+      "fullCount": 32,
+      "counts": {
+        "choice": 20,
+        "match": 4,
+        "numeric": 8,
+        "multi_numeric": 0,
+        "open": 0
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2012.json",
+      "assetCount": 31
+    },
+    {
+      "testId": "2011_main",
+      "testLabel": "2011 • Основна сесія ЗНО",
+      "year": 2011,
+      "mode": "rich_verbatim",
+      "totalTasks": 35,
+      "maxScore": 51,
+      "fullCount": 35,
+      "counts": {
+        "choice": 25,
+        "match": 3,
+        "numeric": 7,
+        "multi_numeric": 0,
+        "open": 0
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2011.json",
+      "assetCount": 25
+    },
+    {
+      "testId": "2011_trial",
+      "testLabel": "2011 • Пробний тест ЗНО",
+      "year": 2011,
+      "mode": "rich_verbatim",
+      "totalTasks": 35,
+      "maxScore": 51,
+      "fullCount": 35,
+      "counts": {
+        "choice": 25,
+        "match": 3,
+        "numeric": 7,
+        "multi_numeric": 0,
+        "open": 0
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2011.json",
+      "assetCount": 29
+    },
+    {
+      "testId": "2010_session1",
+      "testLabel": "2010 • 1 сесія ЗНО",
+      "year": 2010,
+      "mode": "rich_verbatim",
+      "totalTasks": 36,
+      "maxScore": 53,
+      "fullCount": 36,
+      "counts": {
+        "choice": 25,
+        "match": 3,
+        "numeric": 8,
+        "multi_numeric": 0,
+        "open": 0
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2010.json",
+      "assetCount": 36
+    },
+    {
+      "testId": "2010_session2",
+      "testLabel": "2010 • 2 сесія ЗНО",
+      "year": 2010,
+      "mode": "rich_verbatim",
+      "totalTasks": 36,
+      "maxScore": 53,
+      "fullCount": 36,
+      "counts": {
+        "choice": 25,
+        "match": 3,
+        "numeric": 8,
+        "multi_numeric": 0,
+        "open": 0
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2010.json",
+      "assetCount": 27
+    },
+    {
+      "testId": "2010_trial1",
+      "testLabel": "2010 • Пробний тест 1 ЗНО",
+      "year": 2010,
+      "mode": "rich_verbatim",
+      "totalTasks": 36,
+      "maxScore": 53,
+      "fullCount": 36,
+      "counts": {
+        "choice": 25,
+        "match": 3,
+        "numeric": 8,
+        "multi_numeric": 0,
+        "open": 0
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2010.json",
+      "assetCount": 30
+    },
+    {
+      "testId": "2010_trial2",
+      "testLabel": "2010 • Пробний тест 2 ЗНО",
+      "year": 2010,
+      "mode": "rich_verbatim",
+      "totalTasks": 36,
+      "maxScore": 53,
+      "fullCount": 36,
+      "counts": {
+        "choice": 25,
+        "match": 3,
+        "numeric": 8,
+        "multi_numeric": 0,
+        "open": 0
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2010.json",
+      "assetCount": 16
+    },
+    {
+      "testId": "2009_main",
+      "testLabel": "2009 • Основна сесія ЗНО",
+      "year": 2009,
+      "mode": "rich_verbatim",
+      "totalTasks": 33,
+      "maxScore": 52,
+      "fullCount": 33,
+      "counts": {
+        "choice": 20,
+        "match": 0,
+        "numeric": 10,
+        "multi_numeric": 0,
+        "open": 3
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2009.json",
+      "assetCount": 19
+    },
+    {
+      "testId": "2008_main",
+      "testLabel": "2008 • Основна сесія ЗНО",
+      "year": 2008,
+      "mode": "rich_verbatim",
+      "totalTasks": 36,
+      "maxScore": 53,
+      "fullCount": 36,
+      "counts": {
+        "choice": 25,
+        "match": 0,
+        "numeric": 8,
+        "multi_numeric": 0,
+        "open": 3
+      },
+      "greedyOrder": null,
+      "shardUrl": "/data/archive/y2008.json",
+      "assetCount": 29
+    },
+    {
+      "testId": "2007_main",
+      "testLabel": "2007 • Основна сесія ЗНО",
+      "year": 2007,
+      "mode": "rich_verbatim",
+      "totalTasks": 38,
+      "maxScore": 62,
+      "fullCount": 38,
+      "counts": {
+        "choice": 20,
+        "match": 0,
+        "numeric": 15,
+        "multi_numeric": 0,
+        "open": 3
+      },
+      "greedyOrder": 1,
+      "shardUrl": "/data/archive/y2007.json",
+      "assetCount": 12
+    }
+  ]
+}

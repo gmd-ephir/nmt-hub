@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 260" width="440" height="260" role="img" aria-label="Прямокутник ABCD з кутами α та β" font-family="'DM Sans', 'Segoe UI', Arial, sans-serif">
+  <rect x="0" y="0" width="440" height="260" rx="10" fill="#FFFFFF"/>
+  
+    <text x="22" y="24" font-size="13" font-weight="700" fill="#0F172A">Прямокутник ABCD (BK = d, ∠AKB = α, ∠KCD = β)</text>
+    <rect x="72" y="92" width="292" height="106" fill="#F8FAFC" stroke="#0F172A" stroke-width="2.2"/>
+    <line x1="72" y1="92" x2="212" y2="198" stroke="#0F172A" stroke-width="2.2"/>
+    <line x1="364" y1="92" x2="212" y2="198" stroke="#0F172A" stroke-width="2.2"/>
+    <text x="128" y="140" font-size="12" font-weight="700" fill="#1D4ED8">d</text>
+    <text x="180" y="190" font-size="12" font-weight="700" fill="#B45309">α</text>
+    <text x="332" y="132" font-size="12" font-weight="700" fill="#15803D">β</text>
+    
+    <text x="58" y="204" font-size="13" font-weight="700">A</text>
+    <text x="58" y="88" font-size="13" font-weight="700">B</text>
+    <text x="370" y="88" font-size="13" font-weight="700">C</text>
+    <text x="370" y="204" font-size="13" font-weight="700">D</text>
+    <text x="208" y="214" font-size="13" font-weight="700">K</text>
+  
+</svg>

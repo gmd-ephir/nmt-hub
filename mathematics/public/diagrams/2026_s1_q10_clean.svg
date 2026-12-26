@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 260" width="440" height="260" role="img" aria-label="Трикутник ABC вписаний у коло на діаметрі AC" font-family="'DM Sans', 'Segoe UI', Arial, sans-serif">
+  <rect x="0" y="0" width="440" height="260" rx="10" fill="#FFFFFF"/>
+  
+    <circle cx="220" cy="140" r="84" fill="none" stroke="#0F172A" stroke-width="2"/>
+    <polygon points="136,140 171.81957934651214,71.19122827972467 304,140" fill="none" stroke="#0F172A" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="220" cy="140" r="3.5" fill="#0F172A"/>
+    <text x="118" y="145" font-size="14" font-weight="700" fill="#0F172A">A</text>
+    <text x="165.81957934651214" y="61.19122827972467" font-size="14" font-weight="700" fill="#0F172A">B</text>
+    <text x="312" y="145" font-size="14" font-weight="700" fill="#0F172A">C</text>
+    <text x="216" y="158" font-size="13" font-weight="700" fill="#0F172A">O</text>
+  
+</svg>

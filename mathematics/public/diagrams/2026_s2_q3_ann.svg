@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 260" width="440" height="260" role="img" aria-label="Підставка для планшета" font-family="'DM Sans', 'Segoe UI', Arial, sans-serif">
+  <rect x="0" y="0" width="440" height="260" rx="10" fill="#FFFFFF"/>
+  
+    <line x1="60" y1="200" x2="365" y2="200" stroke="#94A3B8" stroke-width="2"/>
+    <line x1="90" y1="200" x2="168" y2="44" stroke="#0F172A" stroke-width="4" stroke-linecap="round"/>
+    <line x1="225" y1="92" x2="300" y2="200" stroke="#0F172A" stroke-width="2.6"/>
+    <text x="72" y="194" font-size="13.5" font-weight="700">A</text>
+    <text x="306" y="194" font-size="13.5" font-weight="700">D</text>
+    <text x="233" y="88" font-size="13.5" font-weight="700">K</text>
+    <text x="150" y="50" font-size="13.5" font-weight="700">B</text>
+    <text x="191" y="90" font-size="12" font-weight="700" fill="#B45309">128°</text>
+    <text x="260" y="190" font-size="12" font-weight="700" fill="#047857">68°</text>
+  
+      <text x="118" y="190" font-size="12.5" font-weight="700" fill="#1D4ED8">60°</text>
+      <text x="220" y="25" font-size="12" font-weight="700" text-anchor="middle" fill="#1E40AF">Зовнішній кут: ∠BKD = ∠BAD + ∠ADK ⇒ ∠BAD = 128° − 68° = 60°</text>
+    
+</svg>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 274" width="440" height="274" role="img" aria-label="Коло з трьома рівними секторами" font-family="'DM Sans', 'Segoe UI', Arial, sans-serif">
+  <rect x="0" y="0" width="440" height="274" rx="10" fill="#FFFFFF"/>
+  
+    <text x="22" y="24" font-size="13" font-weight="700" fill="#0F172A">Емблема: 3 рівні сектори</text>
+    <path d="M 220,128 L 220,46 A 82,82 0 0 1 291.014083110324,169 Z" fill="#DBEAFE" opacity="0.8"/>
+    <circle cx="220" cy="128" r="82" fill="none" stroke="#0F172A" stroke-width="2.4"/>
+    <line x1="220" y1="128" x2="220" y2="46" stroke="#0F172A" stroke-width="2"/>
+    <line x1="220" y1="128" x2="291.014083110324" y2="169" stroke="#0F172A" stroke-width="2"/>
+    <line x1="220" y1="128" x2="148.98591688967602" y2="169" stroke="#0F172A" stroke-width="2"/>
+    <circle cx="220" cy="128" r="3.5" fill="#0F172A"/>
+    <text x="204" y="144" font-size="13" font-weight="700" fill="#0F172A">O</text>
+    <text x="216" y="38" font-size="13" font-weight="700" fill="#0F172A">A</text>
+    <text x="299.014083110324" y="175" font-size="13" font-weight="700" fill="#0F172A">B</text>
+    <text x="130.98591688967602" y="175" font-size="13" font-weight="700" fill="#0F172A">C</text>
+  <path d="M 220,104 A 24,24 0 0 1 240.8,140" fill="none" stroke="#1D4ED8" stroke-width="2.2"/><text x="254" y="110" font-size="12" font-weight="700" fill="#1D4ED8">120°</text>
+  <rect x="22" y="240" width="396" height="24" rx="6" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.2"/>
+  <text x="220" y="256" font-size="11.5" font-weight="700" text-anchor="middle" fill="#1E40AF">∠AOB = 360° : 3 = 120° (варіант Г)</text>
+
+</svg>

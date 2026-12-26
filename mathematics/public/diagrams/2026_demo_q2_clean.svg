@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 260" width="440" height="260" role="img" aria-label="Драбина біля стіни" font-family="'DM Sans', 'Segoe UI', Arial, sans-serif">
+  <rect x="0" y="0" width="440" height="260" rx="10" fill="#FFFFFF"/>
+  
+    <line x1="90" y1="212" x2="360" y2="212" stroke="#475569" stroke-width="2"/>
+    <line x1="150" y1="212" x2="150" y2="34" stroke="#0F172A" stroke-width="3"/>
+    <line x1="150" y1="88" x2="325" y2="212" stroke="#1D4ED8" stroke-width="3.2"/>
+    <rect x="150" y="200" width="12" height="12" fill="none" stroke="#0F172A" stroke-width="1.5"/>
+    <text x="132" y="217" font-size="13.5" font-weight="700">A</text>
+    <text x="132" y="92" font-size="13.5" font-weight="700">B</text>
+    <text x="331" y="217" font-size="13.5" font-weight="700">C</text>
+    <text x="132" y="42" font-size="13.5" font-weight="700">K</text>
+    <text x="168" y="76" font-size="12" font-weight="700" fill="#B45309">162°</text>
+  
+</svg>

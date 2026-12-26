@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 260" width="440" height="260" role="img" aria-label="Куб ABCDA1B1C1D1" font-family="'DM Sans', 'Segoe UI', Arial, sans-serif">
+  <rect x="0" y="0" width="440" height="260" rx="10" fill="#FFFFFF"/>
+  
+    <text x="22" y="24" font-size="13" font-weight="700" fill="#0F172A">Куб ABCDA₁B₁C₁D₁</text>
+    
+    <line x1="145" y1="195" x2="190" y2="155" stroke="#64748B" stroke-width="1.5" stroke-dasharray="5,4"/>
+    <line x1="190" y1="155" x2="310" y2="155" stroke="#64748B" stroke-width="1.5" stroke-dasharray="5,4"/>
+    <line x1="190" y1="155" x2="190" y2="63" stroke="#64748B" stroke-width="1.5" stroke-dasharray="5,4"/>
+    <polygon points="145,195 265,195 265,103 145,103" fill="none" stroke="#0F172A" stroke-width="2.1"/>
+    <polyline points="265,195 310,155 310,63 265,103" fill="none" stroke="#0F172A" stroke-width="2.1"/>
+    <polyline points="145,103 190,63 310,63" fill="none" stroke="#0F172A" stroke-width="2.1"/>
+    <line x1="145" y1="195" x2="265" y2="195" stroke="#0F172A" stroke-width="2.1"/>
+    <text x="131" y="201" font-size="12" font-weight="700">A</text>
+    <text x="271" y="201" font-size="12" font-weight="700">B</text>
+    <text x="316" y="159" font-size="12" font-weight="700">C</text>
+    <text x="176" y="159" font-size="12" font-weight="700" fill="#475569">D</text>
+    <text x="127" y="99" font-size="12" font-weight="700">A₁</text>
+    <text x="270" y="106" font-size="12" font-weight="700">B₁</text>
+    <text x="316" y="59" font-size="12" font-weight="700">C₁</text>
+    <text x="176" y="57" font-size="12" font-weight="700">D₁</text>
+  
+</svg>

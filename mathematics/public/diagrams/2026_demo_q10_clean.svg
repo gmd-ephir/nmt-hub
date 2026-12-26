@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 260" width="440" height="260" role="img" aria-label="Медіана AM трикутника ABC" font-family="'DM Sans', 'Segoe UI', Arial, sans-serif">
+  <rect x="0" y="0" width="440" height="260" rx="10" fill="#FFFFFF"/>
+  
+    
+    <polygon points="155,58 95,200 355,200" fill="none" stroke="#0F172A" stroke-width="2.2"/>
+    <line x1="155" y1="58" x2="225" y2="200" stroke="#1D4ED8" stroke-width="2.2"/>
+    <text x="151" y="48" font-size="13.5" font-weight="700">A</text>
+    <text x="79" y="206" font-size="13.5" font-weight="700">B</text>
+    <text x="361" y="206" font-size="13.5" font-weight="700">C</text>
+    <text x="220" y="218" font-size="13.5" font-weight="700" fill="#1D4ED8">M</text>
+    <line x1="160" y1="194" x2="160" y2="206" stroke="#0F172A" stroke-width="2"/>
+    <line x1="290" y1="194" x2="290" y2="206" stroke="#0F172A" stroke-width="2"/>
+  
+</svg>

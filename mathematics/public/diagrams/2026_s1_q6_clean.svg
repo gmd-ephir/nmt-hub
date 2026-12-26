@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 260" width="440" height="260" role="img" aria-label="Графік y=f(x) на [-4;4]" font-family="'DM Sans', 'Segoe UI', Arial, sans-serif">
+  <rect x="0" y="0" width="440" height="260" rx="10" fill="#FFFFFF"/>
+  <line x1="68" y1="56" x2="68" y2="208" stroke="#E2E8F0" stroke-width="1"/><line x1="106" y1="56" x2="106" y2="208" stroke="#E2E8F0" stroke-width="1"/><line x1="144" y1="56" x2="144" y2="208" stroke="#E2E8F0" stroke-width="1"/><line x1="182" y1="56" x2="182" y2="208" stroke="#E2E8F0" stroke-width="1"/><line x1="220" y1="56" x2="220" y2="208" stroke="#E2E8F0" stroke-width="1"/><line x1="258" y1="56" x2="258" y2="208" stroke="#E2E8F0" stroke-width="1"/><line x1="296" y1="56" x2="296" y2="208" stroke="#E2E8F0" stroke-width="1"/><line x1="334" y1="56" x2="334" y2="208" stroke="#E2E8F0" stroke-width="1"/><line x1="372" y1="56" x2="372" y2="208" stroke="#E2E8F0" stroke-width="1"/><line x1="68" y1="56" x2="372" y2="56" stroke="#E2E8F0" stroke-width="1"/><line x1="68" y1="94" x2="372" y2="94" stroke="#E2E8F0" stroke-width="1"/><line x1="68" y1="132" x2="372" y2="132" stroke="#E2E8F0" stroke-width="1"/><line x1="68" y1="170" x2="372" y2="170" stroke="#E2E8F0" stroke-width="1"/><line x1="68" y1="208" x2="372" y2="208" stroke="#E2E8F0" stroke-width="1"/>
+    <line x1="41.400000000000006" y1="132" x2="398.6" y2="132" stroke="#334155" stroke-width="1.6"/>
+    <line x1="220" y1="230.8" x2="220" y2="33.2" stroke="#334155" stroke-width="1.6"/>
+    <polygon points="398.6,132 391,128 391,136" fill="#334155"/>
+    <polygon points="220,33.2 216,40.8 224,40.8" fill="#334155"/>
+    <text x="392.9" y="124" font-size="12" font-style="italic" font-weight="700" fill="#0F172A">x</text>
+    <text x="229" y="40.8" font-size="12" font-style="italic" font-weight="700" fill="#0F172A">y</text>
+    <text x="208" y="147" font-size="11" fill="#475569">0</text>
+    <text x="255" y="147" font-size="11" fill="#475569">1</text>
+    <text x="293" y="147" font-size="11" fill="#475569">2</text>
+    <text x="331" y="147" font-size="11" fill="#475569">3</text>
+    <text x="369" y="147" font-size="11" fill="#475569">4</text>
+    <text x="60" y="147" font-size="11" fill="#475569">−4</text>
+    <text x="204" y="98" font-size="11" fill="#475569">1</text>
+  <path d="M 68,132 C 94.60000000000001,75 125,56 151.6,71.19999999999999 S 227.6,97.8 258,132 C 277,173.8 307.4,189 334,132 C 349.2,101.6 360.6,86.4 372,78.80000000000001" fill="none" stroke="#0F172A" stroke-width="2.6"/><circle cx="68" cy="132" r="4" fill="#0F172A"/><circle cx="372" cy="78.80000000000001" r="4" fill="#0F172A"/><circle cx="258" cy="132" r="3.5" fill="#0F172A"/><circle cx="334" cy="132" r="3.5" fill="#0F172A"/>
+</svg>
