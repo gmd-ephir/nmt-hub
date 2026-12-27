@@ -1,3 +1,66 @@
+
+This project uses a Memory Bank located in `memory-bank/`. These rules apply to any AI model (Claude, Cursor, etc.) working in this repository.
+
+## Rules
+
+### 1. New Task — Always read Memory Bank first
+
+At the very start of each new session, read **all** files in the `memory-bank/` directory:
+
+```
+memory-bank/projectbrief.md
+memory-bank/systemPatterns.md
+memory-bank/activeContext.md
+memory-bank/progress.md
+```
+
+If any file is missing, create it before proceeding.
+
+### 2. After each task — Update Memory Bank
+
+After finishing a task or before passing context to another model:
+
+1. Update `memory-bank/activeContext.md`:
+   - Reflect the current focus (what was done, what's next).
+   - Note any new open tasks or blockers.
+
+2. Update `memory-bank/progress.md`:
+   - Mark completed items.
+   - Add new pending items.
+   - Keep the "Done", "In Progress", and "Next Steps" sections current.
+
+### 3. Never violate system patterns
+
+Respect all constraints documented in `memory-bank/systemPatterns.md`:
+
+- **Isomorphism of modules** — Do not modify the internal interfaces, types, data calculations, or business logic of the `mathematics` (`/mathematics`) or `physics` (`/physics`) modules. Integration happens only through their public entry points (`NmtMathTrainer`, `NmtPhysicsModule`) and the `NmtStorageAdapter` contract.
+- **Strategy pattern for storage** — Any persistence implementation must follow the Strategy pattern (`'local'` vs `'telegram'`). Do not bypass the adapter or store data directly in `localStorage` / `Telegram.WebApp.CloudStorage` without going through the defined interface.
+- **4 KB per key limit** — All values stored in `Telegram.WebApp.CloudStorage` must be ≤ 4096 bytes. Larger values must be sharded across multiple keys (e.g., `nmt_math_state_v2`, `nmt_math_progress_v1`).
+- **1024‑key limit** — The total number of keys in Telegram CloudStorage must not exceed 1024. Progress should be split across dedicated keys rather than storing a monolithic JSON object.
+
+### 4. Typical workflow
+
+1. **Read** all `memory-bank/` files.
+2. **Work** on the task (code, UI, tests, etc.).
+3. **Update** `activeContext.md` with current focus and next steps.
+4. **Update** `progress.md` with completed / pending status.
+5. **Commit** changes, ensuring `npm run lint` (`tsc --noEmit`) and `npm run build` (`vite build`) pass.
+
+---
+
+Example entry for a new task:
+
+```
+## Active Context (as of YYYY‑MM‑DD)
+
+### Current focus
+- Implement Telegram WebApp SDK init in main.tsx.
+- Create src/services/storageService.ts with Strategy pattern.
+
+### Next steps
+- Add storage mode switcher to the header.
+- Test CloudStorage fallback to localStorage.
+```
 STRICT API REQUEST & CONTEXT CONSERVATION RULES
 
 You are operating under a strict daily API request limit. Every single tool call or turn costs a precious request. You MUST follow these rules without exception:
@@ -5,5 +68,6 @@ You are operating under a strict daily API request limit. Every single tool call
 2. ASK FOR CONTEXT FIRST (BATCH REQUEST): If the user has not already attached the required files or folders via @ in their prompt, DO NOT start calling list_files or read_file one by one. Instead, STOP immediately on your very first turn and ask the user to attach ALL potentially relevant files/directories at once using @ (e.g., @src, @package.json, @tsconfig.json).
 3. PARALLEL BATCHING ONLY: If you ever need to read files yourself, you MUST read all needed files in a SINGLE parallel batch tool call in one turn — never sequentially across multiple turns.
 4. COMPLETE EDITS IN ONE PASS: Plan your changes thoroughly first, then apply complete, clean edits to each file in a single pass. Avoid redundant verification commands in the terminal unless the user explicitly asks you to run a build or test.
-5. NO FLUFF: Do not greet, do not explain basic concepts, and do not summarize your changes at the end unless asked.
-6. Output only the necessary tool calls or concise 1-sentence status updates.
+
+- NO FLUFF: Do not greet, do not explain basic concepts, and do not summarize your changes at the end unless asked.
+- Output only the necessary tool calls or concise 1-sentence status updates.
