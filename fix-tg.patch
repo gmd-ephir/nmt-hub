@@ -1,0 +1,1413 @@
+diff --git a/.env.example b/.env.example
+new file mode 100644
+index 0000000..b12b14b
+--- /dev/null
++++ b/.env.example
+@@ -0,0 +1,15 @@
++# Telegram Bot Token from @BotFather (used only on the backend to verify initData)
++BOT_TOKEN=
++
++# Backend server port and host
++PORT=3001
++HOST=127.0.0.1
++
++# Path to SQLite database file
++DB_PATH=./data/nmt-hub.sqlite
++
++# Max age of Telegram initData signature in seconds (86400 = 24 hours; 0 disables expiration check)
++INIT_DATA_EXPIRES_IN=86400
++
++# Optional: dev user ID when testing locally without Telegram (used only in NODE_ENV=development)
++VITE_DEV_USER_ID=dev_local_user
+diff --git a/.gitignore b/.gitignore
+index 5a86d2a..c4b778e 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -6,3 +6,11 @@ coverage/
+ *.log
+ .env*
+ !.env.example
++
++# SQLite database files
++data/*.sqlite
++data/*.sqlite-wal
++data/*.sqlite-shm
++*.sqlite
++*.sqlite-wal
++*.sqlite-shm
+diff --git a/docs/DATABASE.md b/docs/DATABASE.md
+new file mode 100644
+index 0000000..b1043bd
+--- /dev/null
++++ b/docs/DATABASE.md
+@@ -0,0 +1,97 @@
++# База даних SQLite — НМТ Хаб
++
++Файл бази даних за замовчуванням створюється автоматично при запуску сервера:
++
++```
++data/nmt-hub.sqlite
++```
++
++Шлях можна змінити через змінну оточення `DB_PATH` у `.env`.
++
++---
++
++## Таблиці
++
++### 1. `users` — користувачі
++Зберігає базову інформацію про кожного користувача Telegram (або тестового локального користувача в режимі розробки).
++
++| Колонка | Тип | Опис |
++|---|---|---|
++| `telegram_id` | TEXT (PK) | Справжній Telegram ID користувача (або `X-Dev-User-Id` у режимі `development`). |
++| `username` | TEXT | Нікнейм у Telegram без `@`, якщо вказаний. |
++| `first_name` | TEXT | Ім'я користувача в Telegram. |
++| `created_at` | TEXT | Дата і час першого збереження (ISO-формат UTC). |
++| `updated_at` | TEXT | Дата і час останньої активності. |
++
++### 2. `user_progress` — повний стан прогресу за предметом
++Основна таблиця, з якої фронтенд миттєво відновлює точний стан модулів `mathematics` та `physics`.
++
++| Колонка | Тип | Опис |
++|---|---|---|
++| `telegram_id` | TEXT (FK) | ID користувача з таблиці `users`. |
++| `subject` | TEXT | Предмет: `math`, `physics` або `hub`. |
++| `data_json` | TEXT | JSON-об'єкт `{ "ключ": "JSON-рядок" }`, що містить усі дані предмета (наприклад, `math_state_v2`, `physics_templates_progress_v1`, `physics_trainer_progress_v1`, `physics_official_answers_v1`). |
++| `completed_count` | INTEGER | Кількість завершених офіційних тестів (оновлюється автоматично для зручного перегляду). |
++| `attempts_count` | INTEGER | Кількість спроб / відповідей у тренажері (оновлюється автоматично). |
++| `updated_at` | TEXT | Час останнього збереження прогресу. |
++
++**Первинний ключ:** `(telegram_id, subject)` — по одному рядку на кожен предмет для кожного користувача.
++
++### 3. `completed_tasks` — розгорнутий журнал виконаних завдань
++Автоматично заповнюється сервером під час кожного збереження. Створена спеціально для зручного перегляду та статистики очима людини без розбору вкладеного JSON.
++
++| Колонка | Тип | Опис |
++|---|---|---|
++| `telegram_id` | TEXT (FK) | ID користувача. |
++| `subject` | TEXT | Предмет: `math` або `physics`. |
++| `item_type` | TEXT | Тип запису: `test` (пройдений тест), `template` (вивчений шаблон), `attempt` (спроба в математиці), `solved_task` (розв'язана задача у фізиці). |
++| `item_id` | TEXT | Ідентифікатор тесту, шаблону або завдання. |
++| `is_correct` | INTEGER | `1` — правильно/виконано, `0` — неправильно, `NULL` — без оцінки. |
++| `details_json` | TEXT | Додаткові деталі спроби (якщо є). |
++| `updated_at` | TEXT | Час останнього оновлення запису. |
++
++---
++
++## Як переглянути дані вручну
++
++1. Відкрийте `data/nmt-hub.sqlite` у безкоштовній програмі **DB Browser for SQLite** (або через VS Code розширення *SQLite Viewer*).
++2. Корисні запити:
++
++```sql
++-- Усі користувачі та їхній загальний прогрес
++SELECT
++  u.telegram_id,
++  u.first_name,
++  u.username,
++  p.subject,
++  p.completed_count AS tests_done,
++  p.attempts_count AS attempts,
++  p.updated_at
++FROM users u
++LEFT JOIN user_progress p ON p.telegram_id = u.telegram_id
++ORDER BY p.updated_at DESC;
++
++-- Список виконаних тестів конкретного користувача
++SELECT subject, item_id, updated_at
++FROM completed_tasks
++WHERE telegram_id = '123456789' AND item_type = 'test'
++ORDER BY subject, updated_at DESC;
++
++-- Неправильні спроби з математики
++SELECT item_id, details_json, updated_at
++FROM completed_tasks
++WHERE telegram_id = '123456789' AND subject = 'math' AND is_correct = 0;
++```
++
++---
++
++## Авторизація та локальна розробка
++
++- У **production** кожен запит до `/api/progress/:subject` повинен містити заголовок `Authorization: tma <initData>`. Сервер криптографічно перевіряє підпис через `@telegram-apps/init-data-node` і `process.env.BOT_TOKEN`, після чого бере справжній `user.id`.
++- У **development** (`NODE_ENV=development`), якщо `initData` порожній (звичайний браузер на ПК), дозволяється запасний заголовок `X-Dev-User-Id` (за замовчуванням фронтенд надсилає `dev_local_user`).
++
++### Запуск локально (2 термінали)
++
++1. Скопіюйте `.env.example` у `.env` та вкажіть `BOT_TOKEN` (для тестів у самому Telegram).
++2. Термінал 1 (бекенд): `npm run dev:server` (порт `3001`).
++3. Термінал 2 (фронтенд): `npm run dev` (порт `3000`, усі запити `/api/*` автоматично проксіюються на `3001`).
+diff --git a/package.json b/package.json
+index 6143d0f..6b3ae53 100644
+--- a/package.json
++++ b/package.json
+@@ -5,6 +5,8 @@
+   "type": "module",
+   "scripts": {
+     "dev": "vite --port=3000 --host=0.0.0.0",
++    "dev:server": "NODE_ENV=development tsx watch server/index.ts",
++    "start": "NODE_ENV=production tsx server/index.ts",
+     "build": "vite build",
+     "preview": "vite preview",
+     "clean": "rm -rf dist",
+diff --git a/server/auth.ts b/server/auth.ts
+new file mode 100644
+index 0000000..af2ca15
+--- /dev/null
++++ b/server/auth.ts
+@@ -0,0 +1,94 @@
++import { parse, validate } from '@telegram-apps/init-data-node';
++import type { NextFunction, Request, Response } from 'express';
++
++export interface AuthUser {
++  id: string;
++  username: string | null;
++  firstName: string | null;
++  isDev: boolean;
++}
++
++export interface AuthenticatedRequest extends Request {
++  authUser?: AuthUser;
++}
++
++const DEV_USER_ID_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
++
++function parseExpiresIn(): number {
++  const raw = process.env.INIT_DATA_EXPIRES_IN;
++  if (raw === undefined || raw.trim() === '') return 86400;
++  const parsed = Number(raw);
++  return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : 86400;
++}
++
++export function requireTelegramAuth(
++  req: AuthenticatedRequest,
++  res: Response,
++  next: NextFunction
++): void {
++  const authHeader = req.header('authorization') ?? '';
++  const hasTmaPrefix = authHeader.toLowerCase().startsWith('tma ');
++  const initData = hasTmaPrefix ? authHeader.slice(4).trim() : '';
++
++  if (initData.length > 0) {
++    const botToken = process.env.BOT_TOKEN?.trim();
++    if (!botToken) {
++      res.status(500).json({
++        error: 'Server configuration error: BOT_TOKEN is not set',
++      });
++      return;
++    }
++
++    try {
++      validate(initData, botToken, { expiresIn: parseExpiresIn() });
++      const parsed = parse(initData);
++      const user = parsed.user as
++        | {
++            id?: number | string;
++            username?: string;
++            firstName?: string;
++            first_name?: string;
++          }
++        | undefined;
++
++      if (!user || user.id === undefined || user.id === null) {
++        res.status(401).json({ error: 'Telegram user id is missing in initData' });
++        return;
++      }
++
++      req.authUser = {
++        id: String(user.id),
++        username: typeof user.username === 'string' ? user.username : null,
++        firstName:
++          typeof user.firstName === 'string'
++            ? user.firstName
++            : typeof user.first_name === 'string'
++              ? user.first_name
++              : null,
++        isDev: false,
++      };
++      next();
++      return;
++    } catch {
++      res.status(401).json({ error: 'Invalid or expired Telegram initData signature' });
++      return;
++    }
++  }
++
++  // Fallback for local PC browser testing ONLY in development mode
++  if (process.env.NODE_ENV === 'development') {
++    const devUserId = req.header('x-dev-user-id')?.trim();
++    if (devUserId && DEV_USER_ID_PATTERN.test(devUserId)) {
++      req.authUser = {
++        id: devUserId,
++        username: 'dev',
++        firstName: 'Local Dev User',
++        isDev: true,
++      };
++      next();
++      return;
++    }
++  }
++
++  res.status(401).json({ error: 'Missing Authorization: tma <initData> header' });
++}
+diff --git a/server/db.ts b/server/db.ts
+new file mode 100644
+index 0000000..3dd4e56
+--- /dev/null
++++ b/server/db.ts
+@@ -0,0 +1,318 @@
++import fs from 'fs';
++import path from 'path';
++import Database from 'better-sqlite3';
++import type { AuthUser } from './auth';
++
++export type ProgressSubject = 'math' | 'physics' | 'hub';
++
++export const ALLOWED_SUBJECTS: ReadonlySet<ProgressSubject> = new Set([
++  'math',
++  'physics',
++  'hub',
++]);
++
++const dbPath = path.resolve(
++  process.cwd(),
++  process.env.DB_PATH?.trim() || 'data/nmt-hub.sqlite'
++);
++fs.mkdirSync(path.dirname(dbPath), { recursive: true });
++
++export const db = new Database(dbPath);
++db.pragma('journal_mode = WAL');
++db.pragma('foreign_keys = ON');
++
++db.exec(`
++  CREATE TABLE IF NOT EXISTS users (
++    telegram_id TEXT PRIMARY KEY,
++    username TEXT,
++    first_name TEXT,
++    created_at TEXT NOT NULL,
++    updated_at TEXT NOT NULL
++  );
++
++  CREATE TABLE IF NOT EXISTS user_progress (
++    telegram_id TEXT NOT NULL,
++    subject TEXT NOT NULL CHECK (subject IN ('math', 'physics', 'hub')),
++    data_json TEXT NOT NULL,
++    completed_count INTEGER NOT NULL DEFAULT 0,
++    attempts_count INTEGER NOT NULL DEFAULT 0,
++    updated_at TEXT NOT NULL,
++    PRIMARY KEY (telegram_id, subject),
++    FOREIGN KEY (telegram_id) REFERENCES users(telegram_id) ON DELETE CASCADE
++  );
++
++  CREATE TABLE IF NOT EXISTS completed_tasks (
++    telegram_id TEXT NOT NULL,
++    subject TEXT NOT NULL CHECK (subject IN ('math', 'physics')),
++    item_type TEXT NOT NULL CHECK (item_type IN ('test', 'template', 'attempt', 'solved_task')),
++    item_id TEXT NOT NULL,
++    is_correct INTEGER,
++    details_json TEXT,
++    updated_at TEXT NOT NULL,
++    PRIMARY KEY (telegram_id, subject, item_type, item_id),
++    FOREIGN KEY (telegram_id) REFERENCES users(telegram_id) ON DELETE CASCADE
++  );
++
++  CREATE INDEX IF NOT EXISTS idx_completed_tasks_user_subject
++    ON completed_tasks (telegram_id, subject, item_type);
++`);
++
++const upsertUserStmt = db.prepare(`
++  INSERT INTO users (telegram_id, username, first_name, created_at, updated_at)
++  VALUES (@telegramId, @username, @firstName, @now, @now)
++  ON CONFLICT(telegram_id) DO UPDATE SET
++    username = COALESCE(excluded.username, users.username),
++    first_name = COALESCE(excluded.first_name, users.first_name),
++    updated_at = excluded.updated_at
++`);
++
++const getProgressStmt = db.prepare(`
++  SELECT data_json, updated_at
++  FROM user_progress
++  WHERE telegram_id = ? AND subject = ?
++`);
++
++const upsertProgressStmt = db.prepare(`
++  INSERT INTO user_progress (
++    telegram_id,
++    subject,
++    data_json,
++    completed_count,
++    attempts_count,
++    updated_at
++  )
++  VALUES (@telegramId, @subject, @dataJson, @completedCount, @attemptsCount, @now)
++  ON CONFLICT(telegram_id, subject) DO UPDATE SET
++    data_json = excluded.data_json,
++    completed_count = excluded.completed_count,
++    attempts_count = excluded.attempts_count,
++    updated_at = excluded.updated_at
++`);
++
++const deleteTasksBySubjectStmt = db.prepare(`
++  DELETE FROM completed_tasks
++  WHERE telegram_id = ? AND subject = ?
++`);
++
++const insertTaskStmt = db.prepare(`
++  INSERT INTO completed_tasks (
++    telegram_id,
++    subject,
++    item_type,
++    item_id,
++    is_correct,
++    details_json,
++    updated_at
++  )
++  VALUES (?, ?, ?, ?, ?, ?, ?)
++`);
++
++interface ParsedSummary {
++  completedCount: number;
++  attemptsCount: number;
++  tasks: Array<{
++    itemType: 'test' | 'template' | 'attempt' | 'solved_task';
++    itemId: string;
++    isCorrect: number | null;
++    detailsJson: string | null;
++  }>;
++}
++
++function safeJsonParse(raw: string | undefined): Record<string, unknown> | null {
++  if (!raw) return null;
++  try {
++    const parsed: unknown = JSON.parse(raw);
++    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
++      ? (parsed as Record<string, unknown>)
++      : null;
++  } catch {
++    return null;
++  }
++}
++
++function summarizeSubjectEntries(
++  subject: ProgressSubject,
++  entries: Record<string, string>
++): ParsedSummary {
++  const tasks: ParsedSummary['tasks'] = [];
++  let completedCount = 0;
++  let attemptsCount = 0;
++
++  if (subject === 'math') {
++    const state = safeJsonParse(entries['math_state_v2']);
++    if (state) {
++      const completedTestIds = Array.isArray(state.completedTestIds)
++        ? state.completedTestIds.filter((id): id is string => typeof id === 'string')
++        : [];
++      completedCount = completedTestIds.length;
++      for (const testId of completedTestIds) {
++        tasks.push({
++          itemType: 'test',
++          itemId: testId,
++          isCorrect: 1,
++          detailsJson: null,
++        });
++      }
++
++      const attempts =
++        state.attempts && typeof state.attempts === 'object' && !Array.isArray(state.attempts)
++          ? (state.attempts as Record<string, unknown>)
++          : {};
++      const attemptEntries = Object.entries(attempts);
++      attemptsCount = attemptEntries.length;
++      for (const [taskId, value] of attemptEntries) {
++        const obj =
++          value && typeof value === 'object' && !Array.isArray(value)
++            ? (value as Record<string, unknown>)
++            : null;
++        const isCorrect =
++          typeof obj?.isCorrect === 'boolean'
++            ? obj.isCorrect
++              ? 1
++              : 0
++            : typeof obj?.correct === 'boolean'
++              ? obj.correct
++                ? 1
++                : 0
++              : null;
++        tasks.push({
++          itemType: 'attempt',
++          itemId: taskId,
++          isCorrect,
++          detailsJson: obj ? JSON.stringify(obj) : null,
++        });
++      }
++    }
++  } else if (subject === 'physics') {
++    const progress = safeJsonParse(entries['physics_templates_progress_v1']);
++    if (progress) {
++      const completedTestIds = Array.isArray(progress.completedTestIds)
++        ? progress.completedTestIds.filter((id): id is string => typeof id === 'string')
++        : [];
++      completedCount = completedTestIds.length;
++      for (const testId of completedTestIds) {
++        tasks.push({
++          itemType: 'test',
++          itemId: testId,
++          isCorrect: 1,
++          detailsJson: null,
++        });
++      }
++
++      const learnedTemplateIds = Array.isArray(progress.learnedTemplateIds)
++        ? progress.learnedTemplateIds.filter((id): id is string => typeof id === 'string')
++        : [];
++      for (const tplId of learnedTemplateIds) {
++        tasks.push({
++          itemType: 'template',
++          itemId: tplId,
++          isCorrect: 1,
++          detailsJson: null,
++        });
++      }
++    }
++
++    const trainer = safeJsonParse(entries['physics_trainer_progress_v1']);
++    if (trainer) {
++      attemptsCount =
++        typeof trainer.totalAnswered === 'number' && Number.isFinite(trainer.totalAnswered)
++          ? Math.max(0, Math.floor(trainer.totalAnswered))
++          : 0;
++      const solvedIds = Array.isArray(trainer.solvedTaskIds)
++        ? trainer.solvedTaskIds.filter((id): id is string => typeof id === 'string')
++        : [];
++      for (const taskId of solvedIds) {
++        tasks.push({
++          itemType: 'solved_task',
++          itemId: taskId,
++          isCorrect: 1,
++          detailsJson: null,
++        });
++      }
++    }
++  }
++
++  return { completedCount, attemptsCount, tasks };
++}
++
++export function getProgress(
++  telegramId: string,
++  subject: ProgressSubject
++): { entries: Record<string, string>; updatedAt: string | null } {
++  const row = getProgressStmt.get(telegramId, subject) as
++    | { data_json: string; updated_at: string }
++    | undefined;
++
++  if (!row) {
++    return { entries: {}, updatedAt: null };
++  }
++
++  const parsed = safeJsonParse(row.data_json);
++  const entries: Record<string, string> = {};
++  if (parsed) {
++    for (const [k, v] of Object.entries(parsed)) {
++      if (typeof v === 'string') entries[k] = v;
++    }
++  }
++  return { entries, updatedAt: row.updated_at };
++}
++
++export const saveProgressTransaction = db.transaction(
++  (
++    user: AuthUser,
++    subject: ProgressSubject,
++    updates: Record<string, string | null>
++  ) => {
++    const now = new Date().toISOString();
++
++    upsertUserStmt.run({
++      telegramId: user.id,
++      username: user.username,
++      firstName: user.firstName,
++      now,
++    });
++
++    const existing = getProgress(user.id, subject).entries;
++    const merged: Record<string, string> = { ...existing };
++
++    for (const [key, value] of Object.entries(updates)) {
++      if (value === null) {
++        delete merged[key];
++      } else {
++        merged[key] = value;
++      }
++    }
++
++    const summary = summarizeSubjectEntries(subject, merged);
++
++    upsertProgressStmt.run({
++      telegramId: user.id,
++      subject,
++      dataJson: JSON.stringify(merged),
++      completedCount: summary.completedCount,
++      attemptsCount: summary.attemptsCount,
++      now,
++    });
++
++    if (subject === 'math' || subject === 'physics') {
++      deleteTasksBySubjectStmt.run(user.id, subject);
++      for (const item of summary.tasks) {
++        insertTaskStmt.run(
++          user.id,
++          subject,
++          item.itemType,
++          item.itemId,
++          item.isCorrect,
++          item.detailsJson,
++          now
++        );
++      }
++    }
++
++    return {
++      updatedAt: now,
++      completedCount: summary.completedCount,
++      attemptsCount: summary.attemptsCount,
++    };
++  }
++);
+diff --git a/server/index.ts b/server/index.ts
+new file mode 100644
+index 0000000..1d5d47a
+--- /dev/null
++++ b/server/index.ts
+@@ -0,0 +1,137 @@
++import 'dotenv/config';
++import fs from 'fs';
++import path from 'path';
++import express, { type Request, type Response } from 'express';
++import { requireTelegramAuth, type AuthenticatedRequest } from './auth';
++import {
++  ALLOWED_SUBJECTS,
++  getProgress,
++  saveProgressTransaction,
++  type ProgressSubject,
++} from './db';
++
++const app = express();
++app.disable('x-powered-by');
++app.use(express.json({ limit: '2mb' }));
++
++const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
++const MAX_KEY_LENGTH = 128;
++const MAX_KEYS_PER_REQUEST = 50;
++
++function isValidSubject(value: string): value is ProgressSubject {
++  return ALLOWED_SUBJECTS.has(value as ProgressSubject);
++}
++
++function isAllowedKeyForSubject(subject: ProgressSubject, key: string): boolean {
++  if (!key || key.length > MAX_KEY_LENGTH || FORBIDDEN_KEYS.has(key)) return false;
++  if (subject === 'math') {
++    return key.startsWith('math_') || key === 'nmt_math_lab_progress_v1';
++  }
++  if (subject === 'physics') {
++    return key.startsWith('physics_');
++  }
++  return !key.startsWith('math_') && !key.startsWith('physics_');
++}
++
++app.get('/api/health', (_req: Request, res: Response) => {
++  res.json({ ok: true });
++});
++
++app.get(
++  '/api/progress/:subject',
++  requireTelegramAuth,
++  (req: AuthenticatedRequest, res: Response) => {
++    const rawSubject = Array.isArray(req.params.subject) ? req.params.subject[0] : req.params.subject;
++    const subject = String(rawSubject || '').toLowerCase();
++    if (!isValidSubject(subject)) {
++      res.status(400).json({ error: 'Invalid subject. Allowed: math, physics, hub' });
++      return;
++    }
++
++    const user = req.authUser!;
++    const result = getProgress(user.id, subject);
++    res.json({
++      subject,
++      entries: result.entries,
++      updatedAt: result.updatedAt,
++    });
++  }
++);
++
++app.post(
++  '/api/progress/:subject',
++  requireTelegramAuth,
++  (req: AuthenticatedRequest, res: Response) => {
++    const rawSubject = Array.isArray(req.params.subject) ? req.params.subject[0] : req.params.subject;
++    const subject = String(rawSubject || '').toLowerCase();
++    if (!isValidSubject(subject)) {
++      res.status(400).json({ error: 'Invalid subject. Allowed: math, physics, hub' });
++      return;
++    }
++
++    const body = req.body as unknown;
++    if (!body || typeof body !== 'object' || Array.isArray(body)) {
++      res.status(400).json({ error: 'Request body must be a JSON object' });
++      return;
++    }
++
++    const rawEntries = (body as { entries?: unknown }).entries;
++    if (!rawEntries || typeof rawEntries !== 'object' || Array.isArray(rawEntries)) {
++      res.status(400).json({ error: 'Field "entries" must be an object mapping key -> string | null' });
++      return;
++    }
++
++    const pairs = Object.entries(rawEntries as Record<string, unknown>);
++    if (pairs.length > MAX_KEYS_PER_REQUEST) {
++      res.status(400).json({ error: `Too many keys (max ${MAX_KEYS_PER_REQUEST})` });
++      return;
++    }
++
++    const updates: Record<string, string | null> = {};
++    for (const [key, value] of pairs) {
++      if (!isAllowedKeyForSubject(subject, key)) {
++        res.status(400).json({ error: `Invalid key "${key}" for subject "${subject}"` });
++        return;
++      }
++      if (value !== null && typeof value !== 'string') {
++        res.status(400).json({ error: `Value for key "${key}" must be a string or null` });
++        return;
++      }
++      updates[key] = value;
++    }
++
++    const user = req.authUser!;
++    const saved = saveProgressTransaction(user, subject, updates);
++    res.json({
++      ok: true,
++      subject,
++      updatedAt: saved.updatedAt,
++      completedCount: saved.completedCount,
++      attemptsCount: saved.attemptsCount,
++    });
++  }
++);
++
++app.use('/api', (_req: Request, res: Response) => {
++  res.status(404).json({ error: 'API route not found' });
++});
++
++// Serve built frontend in production
++const distDir = path.resolve(process.cwd(), 'dist');
++if (process.env.NODE_ENV === 'production' && fs.existsSync(distDir)) {
++  app.use(express.static(distDir));
++  app.use((req: Request, res: Response) => {
++    if (req.method !== 'GET' && req.method !== 'HEAD') {
++      res.status(404).end();
++      return;
++    }
++    res.sendFile(path.join(distDir, 'index.html'));
++  });
++}
++
++const port = Number(process.env.PORT) || 3001;
++const host = process.env.HOST?.trim() || '127.0.0.1';
++
++app.listen(port, host, () => {
++  console.log(`[nmt-hub-server] listening on http://${host}:${port} (env=${process.env.NODE_ENV || 'development'})`);
++});
+diff --git a/src/App.tsx b/src/App.tsx
+index 4b9d310..a52739e 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -52,6 +52,23 @@ export default function App() {
+   const [physicsTab, setPhysicsTab] = useState<NmtPhysicsTab>('overview');
+   const [mathStats, setMathStats] = useState({ completed: 0, attempts: 0 });
+   const [physStats, setPhysStats] = useState({ completed: 0, total: 45, accuracy: 0 });
++  const [mathSyncVersion, setMathSyncVersion] = useState(0);
++  const [physicsSyncVersion, setPhysicsSyncVersion] = useState(0);
++
++  useEffect(() => {
++    const unsubMath = storageService.onSync('math', () => {
++      setMathSyncVersion((v) => v + 1);
++    });
++    const unsubPhysics = storageService.onSync('physics', () => {
++      setPhysicsSyncVersion((v) => v + 1);
++    });
++    void storageService.prefetch('math');
++    void storageService.prefetch('physics');
++    return () => {
++      unsubMath();
++      unsubPhysics();
++    };
++  }, []);
+ 
+   const selectSubject = useCallback((next: SubjectTab) => {
+     setSubject(next);
+@@ -180,6 +197,7 @@ export default function App() {
+       <main className="flex-1">
+         <section aria-label="Модуль Математики" className={subject === 'math' ? 'block' : 'hidden'}>
+           <NmtMathTrainer
++            key={mathSyncVersion}
+             embedded
+             activeTab={mathTab}
+             onTabChange={setMathTab}
+@@ -192,6 +210,7 @@ export default function App() {
+ 
+         <section aria-label="Модуль Фізики" className={subject === 'physics' ? 'block' : 'hidden'}>
+           <NmtPhysicsModule
++            key={physicsSyncVersion}
+             embedded
+             hideStandaloneExport
+             activeTab={physicsTab}
+diff --git a/src/services/storageService.ts b/src/services/storageService.ts
+index 7015561..496961a 100644
+--- a/src/services/storageService.ts
++++ b/src/services/storageService.ts
+@@ -1,26 +1,24 @@
+ /**
+- * Hub-level storage service.
++ * Hub-level storage service backed by the Node.js + SQLite API.
+  *
+- * Implements the «Strategy» pattern: two interchangeable backends —
+- * `'local'` (window.localStorage) and `'telegram'` (Telegram.WebApp.CloudStorage),
+- * with automatic fallback to `'local'` when Telegram is unavailable inside a TMA.
++ * - `localStorage` is used EXCLUSIVELY as an instant local cache so the UI renders
++ *   immediately while `GET /api/progress/:subject` fetches the authoritative state.
++ * - Writes are cached locally right away and pushed via `POST /api/progress/:subject`
++ *   after a 600ms debounce to avoid spamming the backend during rapid clicks.
++ * - Requests authenticate with `Authorization: tma <initData>` (and `X-Dev-User-Id`
++ *   only during local Vite development when `initData` is empty).
+  *
+  * Both subject modules (`mathematics`, `physics`) consume storage exclusively through
+- * the `NmtStorageAdapter` contract, so this service only *wraps* their interfaces —
+- * it never modifies module internals (isomorphism constraint).
++ * the `NmtStorageAdapter` contract (isomorphism constraint).
+  */
+ 
+ const DEFAULT_STORAGE_PREFIX = 'nmt_hub_';
++const API_BASE = '/api/progress';
++const DEBOUNCE_MS = 600;
++const DEV_USER_ID_KEY = 'nmt_hub_dev_user_id';
+ 
+-/** Telegram CloudStorage hard limit: 4096 bytes per value. */
+-const MAX_VALUE_BYTES = 4096;
+-/** Safe chunk size leaving headroom for UTF-8 encoding boundaries. */
+-const SAFE_CHUNK_BYTES = 3500;
+-/** Timeout guard so CloudStorage calls never hang hydration forever. */
+-const CLOUD_TIMEOUT_MS = 5000;
+-const CHUNK_SUFFIX = '__c';
+-
+-export type StorageMode = 'local' | 'telegram';
++export type StorageSubject = 'math' | 'physics' | 'hub';
++export type StorageMode = 'api' | 'local';
+ 
+ /** Contract shared by both subject modules. */
+ export interface NmtStorageAdapter {
+@@ -29,184 +27,56 @@ export interface NmtStorageAdapter {
+   removeItem?: (key: string) => void | Promise<void>;
+ }
+ 
+-interface ChunkManifest {
+-  __nmtChunks: number;
+-}
++type SyncListener = () => void;
+ 
+-interface CloudWriteResult {
+-  ok: boolean;
+-  timedOut?: boolean;
++interface ApiGetResponse {
++  subject: StorageSubject;
++  entries?: Record<string, string>;
++  updatedAt?: string | null;
+ }
+ 
+-const textEncoder = new TextEncoder();
+-
+-function utf8ByteLength(str: string): number {
+-  return textEncoder.encode(str).length;
++function getTelegramInitData(): string {
++  if (typeof window === 'undefined') return '';
++  return (window as { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp?.initData || '';
+ }
+ 
+-function chunkByUtf8Bytes(str: string, maxBytes: number): string[] {
+-  const chunks: string[] = [];
+-  let current = '';
+-  let currentBytes = 0;
+-
+-  for (const ch of str) {
+-    const chBytes = utf8ByteLength(ch);
+-    if (currentBytes + chBytes > maxBytes && current.length > 0) {
+-      chunks.push(current);
+-      current = ch;
+-      currentBytes = chBytes;
+-    } else {
+-      current += ch;
+-      currentBytes += chBytes;
+-    }
+-  }
+-
+-  if (current.length > 0 || chunks.length === 0) {
+-    chunks.push(current);
+-  }
+-  return chunks;
+-}
+-
+-function parseChunkManifest(raw: string | null): ChunkManifest | null {
+-  if (!raw || !raw.startsWith('{"__nmtChunks":')) return null;
++function getDevUserId(): string {
++  if (typeof window === 'undefined') return 'dev_local_user';
++  const fromEnv = (import.meta as { env?: { VITE_DEV_USER_ID?: string } }).env?.VITE_DEV_USER_ID;
++  if (fromEnv && /^[a-zA-Z0-9_-]{1,64}$/.test(fromEnv)) return fromEnv;
+   try {
+-    const parsed = JSON.parse(raw) as Partial<ChunkManifest>;
+-    if (
+-      parsed &&
+-      typeof parsed.__nmtChunks === 'number' &&
+-      Number.isInteger(parsed.__nmtChunks) &&
+-      parsed.__nmtChunks > 0
+-    ) {
+-      return { __nmtChunks: parsed.__nmtChunks };
+-    }
++    const existing = window.localStorage.getItem(DEV_USER_ID_KEY);
++    if (existing && /^[a-zA-Z0-9_-]{1,64}$/.test(existing)) return existing;
++    window.localStorage.setItem(DEV_USER_ID_KEY, 'dev_local_user');
+   } catch {
+-    /* not a manifest */
++    /* ignore */
+   }
+-  return null;
+-}
+-
+-function telegramWebApp(): any {
+-  if (typeof window === 'undefined') return undefined;
+-  return (window as any).Telegram?.WebApp;
++  return 'dev_local_user';
+ }
+ 
+-function telegramCloud(): any {
+-  return telegramWebApp()?.CloudStorage;
+-}
+-
+-function hasTelegramBridge(): boolean {
+-  if (typeof window === 'undefined') return false;
+-  const w = window as any;
+-  return (
+-    window.parent !== window ||
+-    Boolean(w.TelegramWebviewProxy) ||
+-    Boolean(w.webkit?.messageHandlers?.performAction) ||
+-    Boolean(w.external && 'notify' in w.external)
+-  );
+-}
+-
+-function cloudGetRaw(cloud: any, fullKey: string, onTimeout?: () => void): Promise<string | null> {
+-  return new Promise<string | null>((resolve) => {
+-    let settled = false;
+-    const timer = setTimeout(() => {
+-      if (!settled) {
+-        settled = true;
+-        console.warn('[storageService] CloudStorage getItem timeout', fullKey);
+-        onTimeout?.();
+-        resolve(null);
+-      }
+-    }, CLOUD_TIMEOUT_MS);
+-
+-    try {
+-      cloud.getItem(fullKey, (err: unknown, value?: string | null) => {
+-        if (settled) return;
+-        settled = true;
+-        clearTimeout(timer);
+-        if (err) {
+-          console.warn('[storageService] CloudStorage getItem failed', fullKey, err);
+-          resolve(null);
+-          return;
+-        }
+-        resolve(typeof value === 'string' && value.length > 0 ? value : null);
+-      });
+-    } catch (err) {
+-      if (!settled) {
+-        settled = true;
+-        clearTimeout(timer);
+-        console.warn('[storageService] CloudStorage getItem threw', fullKey, err);
+-        resolve(null);
+-      }
+-    }
+-  });
+-}
+-
+-function cloudSetRaw(cloud: any, fullKey: string, value: string): Promise<CloudWriteResult> {
+-  return new Promise<CloudWriteResult>((resolve) => {
+-    let settled = false;
+-    const timer = setTimeout(() => {
+-      if (!settled) {
+-        settled = true;
+-        console.warn('[storageService] CloudStorage setItem timeout', fullKey);
+-        resolve({ ok: false, timedOut: true });
+-      }
+-    }, CLOUD_TIMEOUT_MS);
++function buildAuthHeaders(extra?: Record<string, string>): Record<string, string> {
++  const initData = getTelegramInitData();
++  const headers: Record<string, string> = {
++    Authorization: `tma ${initData}`,
++    ...extra,
++  };
+ 
+-    try {
+-      cloud.setItem(fullKey, value, (err?: unknown) => {
+-        if (settled) return;
+-        settled = true;
+-        clearTimeout(timer);
+-        if (err) {
+-          console.warn('[storageService] CloudStorage setItem failed', fullKey, err);
+-          resolve({ ok: false });
+-        } else {
+-          resolve({ ok: true });
+-        }
+-      });
+-    } catch (err) {
+-      if (!settled) {
+-        settled = true;
+-        clearTimeout(timer);
+-        console.warn('[storageService] CloudStorage setItem threw', fullKey, err);
+-        resolve({ ok: false });
+-      }
+-    }
+-  });
++  const isDev = Boolean((import.meta as { env?: { DEV?: boolean } }).env?.DEV);
++  if (!initData && isDev) {
++    headers['X-Dev-User-Id'] = getDevUserId();
++  }
++  return headers;
+ }
+ 
+-function cloudRemoveRaw(cloud: any, fullKey: string): Promise<void> {
+-  return new Promise<void>((resolve) => {
+-    let settled = false;
+-    const timer = setTimeout(() => {
+-      if (!settled) {
+-        settled = true;
+-        resolve();
+-      }
+-    }, CLOUD_TIMEOUT_MS);
+-
+-    try {
+-      cloud.removeItem(fullKey, (err?: unknown) => {
+-        if (settled) return;
+-        settled = true;
+-        clearTimeout(timer);
+-        if (err) {
+-          console.warn('[storageService] CloudStorage removeItem failed', fullKey, err);
+-        }
+-        resolve();
+-      });
+-    } catch {
+-      if (!settled) {
+-        settled = true;
+-        clearTimeout(timer);
+-        resolve();
+-      }
+-    }
+-  });
++function resolveSubject(key: string): StorageSubject {
++  if (key.startsWith('math_') || key === 'nmt_math_lab_progress_v1') return 'math';
++  if (key.startsWith('physics_')) return 'physics';
++  return 'hub';
+ }
+ 
+-/* ---------------------------------------------------------- strategies */
++/* ---------------------------------------------------------- cache helper */
+ 
+-class LocalStorageAdapter implements NmtStorageAdapter {
++class LocalCacheAdapter {
+   constructor(private readonly prefix: string) {}
+ 
+   getItem(key: string): string | null {
+@@ -221,7 +91,7 @@ class LocalStorageAdapter implements NmtStorageAdapter {
+     try {
+       window.localStorage.setItem(this.prefix + key, value);
+     } catch (err) {
+-      console.warn('[storageService] localStorage write failed', key, err);
++      console.warn('[storageService] localStorage cache write failed', key, err);
+     }
+   }
+ 
+@@ -232,196 +102,199 @@ class LocalStorageAdapter implements NmtStorageAdapter {
+       /* ignore */
+     }
+   }
+-}
+ 
+-class TelegramCloudStorageAdapter implements NmtStorageAdapter {
+-  constructor(
+-    private readonly prefix: string,
+-    private readonly onTimeout?: () => void
+-  ) {}
+-
+-  async getItem(key: string): Promise<string | null> {
+-    const cloud = telegramCloud();
+-    if (!cloud) return null;
+-
+-    const fullKey = this.prefix + key;
+-    const raw = await cloudGetRaw(cloud, fullKey, this.onTimeout);
+-    if (!raw) return null;
+-
+-    const manifest = parseChunkManifest(raw);
+-    if (!manifest) return raw;
+-
+-    const chunkKeys = Array.from(
+-      { length: manifest.__nmtChunks },
+-      (_, idx) => `${fullKey}${CHUNK_SUFFIX}${idx}`
+-    );
+-    const parts = await Promise.all(chunkKeys.map((ck) => cloudGetRaw(cloud, ck, this.onTimeout)));
+-    if (parts.some((p) => p === null)) {
+-      console.warn('[storageService] incomplete chunked payload for', fullKey);
+-      return null;
++  keyCount(): number {
++    try {
++      let count = 0;
++      for (let i = 0; i < window.localStorage.length; i++) {
++        const k = window.localStorage.key(i);
++        if (k && k.startsWith(this.prefix)) count += 1;
++      }
++      return count;
++    } catch {
++      return 0;
+     }
+-    return parts.join('');
+   }
++}
+ 
+-  async setItem(key: string, value: string): Promise<void> {
+-    const cloud = telegramCloud();
+-    if (!cloud) return;
++/* -------------------------------------------------------------- service */
+ 
+-    const fullKey = this.prefix + key;
+-    const bytes = utf8ByteLength(value);
++export class StorageService implements NmtStorageAdapter {
++  private readonly prefix: string;
++  private readonly cache: LocalCacheAdapter;
++  private readonly loadPromises = new Map<StorageSubject, Promise<void>>();
++  private readonly syncedSubjects = new Set<StorageSubject>();
++  private readonly pendingUpdates = new Map<StorageSubject, Record<string, string | null>>();
++  private readonly debounceTimers = new Map<StorageSubject, ReturnType<typeof setTimeout>>();
++  private readonly listeners = new Map<StorageSubject, Set<SyncListener>>();
++
++  constructor(opts: { prefix?: string } = {}) {
++    this.prefix = opts.prefix ?? DEFAULT_STORAGE_PREFIX;
++    this.cache = new LocalCacheAdapter(this.prefix);
+ 
+-    if (bytes <= SAFE_CHUNK_BYTES) {
+-      const res = await cloudSetRaw(cloud, fullKey, value);
+-      if (res.timedOut) this.onTimeout?.();
+-      return;
++    if (typeof window !== 'undefined') {
++      const flushAll = () => {
++        for (const subject of Array.from(this.pendingUpdates.keys())) {
++          void this.flushSubject(subject, true);
++        }
++      };
++      window.addEventListener('pagehide', flushAll);
++      document.addEventListener('visibilitychange', () => {
++        if (document.visibilityState === 'hidden') {
++          flushAll();
++        }
++      });
+     }
++  }
+ 
+-    const chunks = chunkByUtf8Bytes(value, SAFE_CHUNK_BYTES);
+-    for (const chunk of chunks) {
+-      if (utf8ByteLength(chunk) > MAX_VALUE_BYTES) {
+-        console.warn(`[storageService] CloudStorage chunk exceeds ${MAX_VALUE_BYTES} bytes`);
+-        return;
+-      }
+-    }
++  getStorageMode(): StorageMode {
++    return 'api';
++  }
+ 
+-    const results = await Promise.all(
+-      chunks.map((chunk, idx) => cloudSetRaw(cloud, `${fullKey}${CHUNK_SUFFIX}${idx}`, chunk))
+-    );
+-    if (results.some((r) => r.timedOut)) {
+-      this.onTimeout?.();
+-      return;
++  /** Subscribe to background server hydration changes for a given subject. */
++  onSync(subject: StorageSubject, listener: SyncListener): () => void {
++    let set = this.listeners.get(subject);
++    if (!set) {
++      set = new Set();
++      this.listeners.set(subject, set);
+     }
+-    if (results.some((r) => !r.ok)) return;
++    set.add(listener);
++    return () => {
++      set?.delete(listener);
++    };
++  }
+ 
+-    const manifest: ChunkManifest = { __nmtChunks: chunks.length };
+-    const manifestRes = await cloudSetRaw(cloud, fullKey, JSON.stringify(manifest));
+-    if (manifestRes.timedOut) this.onTimeout?.();
++  private notifyListeners(subject: StorageSubject): void {
++    const set = this.listeners.get(subject);
++    if (!set) return;
++    for (const listener of set) {
++      listener();
++    }
+   }
+ 
+-  async removeItem(key: string): Promise<void> {
+-    const cloud = telegramCloud();
+-    if (!cloud) return;
++  /** Trigger initial server fetch once per subject while UI renders from localStorage cache. */
++  prefetch(subject: StorageSubject): Promise<void> {
++    const existing = this.loadPromises.get(subject);
++    if (existing) return existing;
++
++    const task = (async () => {
++      try {
++        const res = await fetch(`${API_BASE}/${subject}`, {
++          method: 'GET',
++          headers: buildAuthHeaders(),
++        });
++        if (!res.ok) {
++          console.warn(`[storageService] GET ${API_BASE}/${subject} failed: ${res.status}`);
++          return;
++        }
++        const data = (await res.json()) as ApiGetResponse;
++        const entries = data.entries && typeof data.entries === 'object' ? data.entries : {};
++
++        let changed = false;
++        for (const [key, value] of Object.entries(entries)) {
++          if (typeof value !== 'string') continue;
++          const cached = this.cache.getItem(key);
++          if (cached !== value) {
++            this.cache.setItem(key, value);
++            changed = true;
++          }
++        }
+ 
+-    const fullKey = this.prefix + key;
+-    const raw = await cloudGetRaw(cloud, fullKey, this.onTimeout);
+-    const manifest = parseChunkManifest(raw);
++        // Mark synced only after a successful server response so empty cache never wipes DB
++        this.syncedSubjects.add(subject);
+ 
+-    if (manifest) {
+-      const chunkKeys = Array.from(
+-        { length: manifest.__nmtChunks },
+-        (_, idx) => `${fullKey}${CHUNK_SUFFIX}${idx}`
+-      );
+-      await Promise.all(chunkKeys.map((ck) => cloudRemoveRaw(cloud, ck)));
+-    }
++        if (changed) {
++          this.notifyListeners(subject);
++        }
++      } catch (err) {
++        console.warn(`[storageService] GET ${API_BASE}/${subject} error`, err);
++      }
++    })();
+ 
+-    await cloudRemoveRaw(cloud, fullKey);
++    this.loadPromises.set(subject, task);
++    return task;
+   }
+-}
+ 
+-/* -------------------------------------------------------------- service */
+-
+-export class StorageService implements NmtStorageAdapter {
+-  private mode: StorageMode;
+-  private readonly prefix: string;
+-  private readonly localAdapter: LocalStorageAdapter;
+-  private cloudBroken = false;
++  private scheduleSave(subject: StorageSubject, key: string, value: string | null): void {
++    // Do not push initial empty state before the authoritative server GET completes
++    if (!this.syncedSubjects.has(subject)) {
++      void this.prefetch(subject);
++      return;
++    }
+ 
+-  constructor(opts: { mode?: StorageMode; prefix?: string } = {}) {
+-    this.prefix = opts.prefix ?? DEFAULT_STORAGE_PREFIX;
+-    this.localAdapter = new LocalStorageAdapter(this.prefix);
+-    const requested = opts.mode ?? (this.isTelegramAvailable() ? 'telegram' : 'local');
+-    this.mode = requested === 'telegram' && !this.isTelegramAvailable() ? 'local' : requested;
++    const current = this.pendingUpdates.get(subject) ?? {};
++    current[key] = value;
++    this.pendingUpdates.set(subject, current);
+ 
+-    if (opts.mode === 'telegram' && this.mode !== 'telegram') {
+-      console.warn('[storageService] telegram mode requested but unavailable; falling back to local');
++    const existingTimer = this.debounceTimers.get(subject);
++    if (existingTimer) {
++      clearTimeout(existingTimer);
+     }
+-    console.log(
+-      `[storageService] initialized mode=${this.mode} telegramAvailable=${this.isTelegramAvailable()}`
+-    );
+-  }
+ 
+-  getStorageMode(): StorageMode {
+-    return this.mode;
++    const timer = setTimeout(() => {
++      this.debounceTimers.delete(subject);
++      void this.flushSubject(subject, false);
++    }, DEBOUNCE_MS);
++    this.debounceTimers.set(subject, timer);
+   }
+ 
+-  setStorageMode(next: StorageMode): void {
+-    if (next === this.mode) return;
+-    if (next === 'telegram' && !this.isTelegramAvailable()) {
+-      console.warn('[storageService] cannot switch to telegram: unavailable');
+-      return;
++  private async flushSubject(subject: StorageSubject, keepalive: boolean): Promise<void> {
++    const existingTimer = this.debounceTimers.get(subject);
++    if (existingTimer) {
++      clearTimeout(existingTimer);
++      this.debounceTimers.delete(subject);
+     }
+-    console.log(`[storageService] mode ${this.mode} -> ${next}`);
+-    this.mode = next;
+-  }
+ 
+-  isTelegramAvailable(): boolean {
+-    if (this.cloudBroken) return false;
+-    const tg = telegramWebApp();
+-    if (!tg?.CloudStorage) return false;
+-    const hasPlatform = Boolean(tg.platform) && tg.platform !== 'unknown';
+-    const hasSession = Boolean(tg.initData);
+-    const supportsCloudStorage =
+-      typeof tg.isVersionAtLeast === 'function' ? tg.isVersionAtLeast('6.9') : true;
+-    return supportsCloudStorage && hasPlatform && (hasSession || hasTelegramBridge());
+-  }
++    const batch = this.pendingUpdates.get(subject);
++    if (!batch || Object.keys(batch).length === 0) return;
++    this.pendingUpdates.delete(subject);
+ 
+-  private handleCloudTimeout = (): void => {
+-    if (this.cloudBroken) return;
+-    this.cloudBroken = true;
+-    if (this.mode !== 'local') {
+-      console.warn('[storageService] CloudStorage unresponsive; switching to local fallback');
+-      this.mode = 'local';
++    try {
++      const res = await fetch(`${API_BASE}/${subject}`, {
++        method: 'POST',
++        headers: buildAuthHeaders({ 'Content-Type': 'application/json' }),
++        body: JSON.stringify({ entries: batch }),
++        keepalive,
++      });
++      if (!res.ok) {
++        console.warn(`[storageService] POST ${API_BASE}/${subject} failed: ${res.status}`);
++      }
++    } catch (err) {
++      console.warn(`[storageService] POST ${API_BASE}/${subject} error`, err);
+     }
+-  };
+-
+-  private cloudAdapter(): TelegramCloudStorageAdapter {
+-    return new TelegramCloudStorageAdapter(this.prefix, this.handleCloudTimeout);
+   }
+ 
+-  getItem = async (key: string): Promise<string | null> => {
+-    if (this.mode === 'telegram') {
+-      const cloudVal = await this.cloudAdapter().getItem(key);
+-      if (cloudVal !== null) return cloudVal;
+-    }
+-    return this.localAdapter.getItem(key);
++  getItem = (key: string): string | null => {
++    const subject = resolveSubject(key);
++    void this.prefetch(subject);
++    return this.cache.getItem(key);
+   };
+ 
+-  setItem = async (key: string, value: string): Promise<void> => {
+-    this.localAdapter.setItem(key, value);
+-    if (this.mode === 'telegram') {
+-      await this.cloudAdapter().setItem(key, value);
++  setItem = (key: string, value: string): void => {
++    const subject = resolveSubject(key);
++    const prev = this.cache.getItem(key);
++    this.cache.setItem(key, value);
++    if (prev !== value) {
++      this.scheduleSave(subject, key, value);
+     }
+   };
+ 
+-  removeItem = async (key: string): Promise<void> => {
+-    this.localAdapter.removeItem(key);
+-    if (this.mode === 'telegram') {
+-      await this.cloudAdapter().removeItem(key);
+-    }
++  removeItem = (key: string): void => {
++    const subject = resolveSubject(key);
++    this.cache.removeItem(key);
++    this.scheduleSave(subject, key, null);
+   };
+ 
+-  /** Number of localStorage keys living under this service prefix (fallback meter). */
++  /** Number of localStorage cache keys living under this service prefix. */
+   keyCount(): number {
+-    try {
+-      let count = 0;
+-      for (let i = 0; i < window.localStorage.length; i++) {
+-        const k = window.localStorage.key(i);
+-        if (k && k.startsWith(this.prefix)) count += 1;
+-      }
+-      return count;
+-    } catch {
+-      return 0;
+-    }
++    return this.cache.keyCount();
+   }
+ }
+ 
+ /** Singleton used across the hub. */
+ export const storageService = new StorageService();
+ 
+-/** Build an adapter bound to the current mode (drop-in for module props). */
+-export function createStorageAdapter(mode?: StorageMode): NmtStorageAdapter {
+-  const resolvedMode = mode ?? storageService.getStorageMode();
+-  return resolvedMode === 'telegram'
+-    ? new TelegramCloudStorageAdapter(DEFAULT_STORAGE_PREFIX)
+-    : new LocalStorageAdapter(DEFAULT_STORAGE_PREFIX);
++/** Drop-in adapter helper kept for compatibility. */
++export function createStorageAdapter(): NmtStorageAdapter {
++  return storageService;
+ }
+diff --git a/tsconfig.json b/tsconfig.json
+index bab454b..da26dfc 100644
+--- a/tsconfig.json
++++ b/tsconfig.json
+@@ -22,6 +22,7 @@
+   },
+   "include": [
+     "src",
++    "server",
+     "mathematics/src",
+     "physics/src"
+   ],
+diff --git a/vite.config.ts b/vite.config.ts
+index 4546b92..d842e7c 100644
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -96,6 +96,12 @@ export default defineConfig(() => {
+       hmr: process.env.DISABLE_HMR !== 'true',
+       watch: process.env.DISABLE_HMR === 'true' ? null : {},
+       allowedHosts: true,
++      proxy: {
++        '/api': {
++          target: process.env.VITE_API_TARGET || 'http://127.0.0.1:3001',
++          changeOrigin: true,
++        },
++      },
+     },
+   };
+ });

@@ -14,6 +14,11 @@ const DEFAULT_STORAGE_PREFIX = 'nmt_hub_';
 
 /** Telegram CloudStorage hard limit: 4096 bytes per value. */
 const MAX_VALUE_BYTES = 4096;
+/** Safe chunk size leaving headroom for UTF-8 encoding boundaries. */
+const SAFE_CHUNK_BYTES = 3500;
+/** Timeout guard so CloudStorage calls never hang hydration forever. */
+const CLOUD_TIMEOUT_MS = 5000;
+const CHUNK_SUFFIX = '__c';
 
 export type StorageMode = 'local' | 'telegram';
 
@@ -24,9 +29,153 @@ export interface NmtStorageAdapter {
   removeItem?: (key: string) => void | Promise<void>;
 }
 
-function telegramCloud(): any {
+interface ChunkManifest {
+  __nmtChunks: number;
+}
+
+const textEncoder = new TextEncoder();
+
+function utf8ByteLength(str: string): number {
+  return textEncoder.encode(str).length;
+}
+
+function chunkByUtf8Bytes(str: string, maxBytes: number): string[] {
+  const chunks: string[] = [];
+  let current = '';
+  let currentBytes = 0;
+
+  for (const ch of str) {
+    const chBytes = utf8ByteLength(ch);
+    if (currentBytes + chBytes > maxBytes && current.length > 0) {
+      chunks.push(current);
+      current = ch;
+      currentBytes = chBytes;
+    } else {
+      current += ch;
+      currentBytes += chBytes;
+    }
+  }
+
+  if (current.length > 0 || chunks.length === 0) {
+    chunks.push(current);
+  }
+  return chunks;
+}
+
+function parseChunkManifest(raw: string | null): ChunkManifest | null {
+  if (!raw || !raw.startsWith('{"__nmtChunks":')) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<ChunkManifest>;
+    if (
+      parsed &&
+      typeof parsed.__nmtChunks === 'number' &&
+      Number.isInteger(parsed.__nmtChunks) &&
+      parsed.__nmtChunks > 0
+    ) {
+      return { __nmtChunks: parsed.__nmtChunks };
+    }
+  } catch {
+    /* not a manifest */
+  }
+  return null;
+}
+
+function telegramWebApp(): any {
   if (typeof window === 'undefined') return undefined;
-  return (window as any).Telegram?.WebApp?.CloudStorage;
+  return (window as any).Telegram?.WebApp;
+}
+
+function telegramCloud(): any {
+  return telegramWebApp()?.CloudStorage;
+}
+
+function cloudGetRaw(cloud: any, fullKey: string): Promise<string | null> {
+  return new Promise<string | null>((resolve) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        resolve(null);
+      }
+    }, CLOUD_TIMEOUT_MS);
+
+    try {
+      cloud.getItem(fullKey, (err: unknown, value?: string | null) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (err) {
+          console.warn('[storageService] CloudStorage getItem failed', fullKey, err);
+          resolve(null);
+          return;
+        }
+        resolve(typeof value === 'string' && value.length > 0 ? value : null);
+      });
+    } catch (err) {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        console.warn('[storageService] CloudStorage getItem threw', fullKey, err);
+        resolve(null);
+      }
+    }
+  });
+}
+
+function cloudSetRaw(cloud: any, fullKey: string, value: string): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        reject(new Error(`CloudStorage setItem timeout for "${fullKey}"`));
+      }
+    }, CLOUD_TIMEOUT_MS);
+
+    try {
+      cloud.setItem(fullKey, value, (err?: unknown) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (err) reject(err);
+        else resolve();
+      });
+    } catch (err) {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        reject(err);
+      }
+    }
+  });
+}
+
+function cloudRemoveRaw(cloud: any, fullKey: string): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        resolve();
+      }
+    }, CLOUD_TIMEOUT_MS);
+
+    try {
+      cloud.removeItem(fullKey, (err?: unknown) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (err) reject(err);
+        else resolve();
+      });
+    } catch (err) {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        reject(err);
+      }
+    }
+  });
 }
 
 /* ---------------------------------------------------------- strategies */
@@ -62,49 +211,78 @@ class LocalStorageAdapter implements NmtStorageAdapter {
 class TelegramCloudStorageAdapter implements NmtStorageAdapter {
   constructor(private readonly prefix: string) {}
 
-  getItem(key: string): Promise<string | null> {
+  async getItem(key: string): Promise<string | null> {
     const cloud = telegramCloud();
-    if (!cloud) return Promise.resolve(null);
-    return new Promise<string | null>((resolve) => {
-      cloud.getItem(this.prefix + key, (_err: unknown, value?: string | null) => {
-        resolve(value ?? null);
-      });
-    });
-  }
+    if (!cloud) return null;
 
-  setItem(key: string, value: string): Promise<void> {
-    const cloud = telegramCloud();
-    if (!cloud) return Promise.resolve();
-    const bytes = new TextEncoder().encode(value).length;
-    if (bytes > MAX_VALUE_BYTES) {
-      console.error(
-        `[storageService] value for key "${key}" is ${bytes}B which exceeds the ${MAX_VALUE_BYTES}B CloudStorage limit`
-      );
-      return Promise.reject(new Error(`CloudStorage value too large (${bytes} bytes)`));
+    const fullKey = this.prefix + key;
+    const raw = await cloudGetRaw(cloud, fullKey);
+    if (!raw) return null;
+
+    const manifest = parseChunkManifest(raw);
+    if (!manifest) return raw;
+
+    const chunkKeys = Array.from(
+      { length: manifest.__nmtChunks },
+      (_, idx) => `${fullKey}${CHUNK_SUFFIX}${idx}`
+    );
+    const parts = await Promise.all(chunkKeys.map((ck) => cloudGetRaw(cloud, ck)));
+    if (parts.some((p) => p === null)) {
+      console.warn('[storageService] incomplete chunked payload for', fullKey);
+      return null;
     }
-    return new Promise<void>((resolve, reject) => {
-      cloud.setItem(this.prefix + key, value, (err?: unknown) => {
-        if (err) reject(err);
-        else resolve();
-      });
-    });
+    return parts.join('');
   }
 
-  removeItem(key: string): Promise<void> {
+  async setItem(key: string, value: string): Promise<void> {
     const cloud = telegramCloud();
-    if (!cloud) return Promise.resolve();
-    return new Promise<void>((resolve, reject) => {
-      cloud.removeItem(this.prefix + key, (err?: unknown) => {
-        if (err) reject(err);
-        else resolve();
-      });
-    });
+    if (!cloud) return;
+
+    const fullKey = this.prefix + key;
+    const bytes = utf8ByteLength(value);
+
+    if (bytes <= SAFE_CHUNK_BYTES) {
+      await cloudSetRaw(cloud, fullKey, value);
+      return;
+    }
+
+    const chunks = chunkByUtf8Bytes(value, SAFE_CHUNK_BYTES);
+    for (const chunk of chunks) {
+      if (utf8ByteLength(chunk) > MAX_VALUE_BYTES) {
+        throw new Error(`CloudStorage chunk exceeds ${MAX_VALUE_BYTES} bytes`);
+      }
+    }
+
+    await Promise.all(
+      chunks.map((chunk, idx) => cloudSetRaw(cloud, `${fullKey}${CHUNK_SUFFIX}${idx}`, chunk))
+    );
+    const manifest: ChunkManifest = { __nmtChunks: chunks.length };
+    await cloudSetRaw(cloud, fullKey, JSON.stringify(manifest));
+  }
+
+  async removeItem(key: string): Promise<void> {
+    const cloud = telegramCloud();
+    if (!cloud) return;
+
+    const fullKey = this.prefix + key;
+    const raw = await cloudGetRaw(cloud, fullKey);
+    const manifest = parseChunkManifest(raw);
+
+    if (manifest) {
+      const chunkKeys = Array.from(
+        { length: manifest.__nmtChunks },
+        (_, idx) => `${fullKey}${CHUNK_SUFFIX}${idx}`
+      );
+      await Promise.all(chunkKeys.map((ck) => cloudRemoveRaw(cloud, ck).catch(() => undefined)));
+    }
+
+    await cloudRemoveRaw(cloud, fullKey);
   }
 }
 
 /* -------------------------------------------------------------- service */
 
-export class StorageService {
+export class StorageService implements NmtStorageAdapter {
   private mode: StorageMode;
   private readonly prefix: string;
 
@@ -136,7 +314,13 @@ export class StorageService {
   }
 
   isTelegramAvailable(): boolean {
-    return Boolean(telegramCloud());
+    const tg = telegramWebApp();
+    if (!tg?.CloudStorage) return false;
+    const inTelegramContext =
+      Boolean(tg.initData) || (Boolean(tg.platform) && tg.platform !== 'unknown');
+    const supportsCloudStorage =
+      typeof tg.isVersionAtLeast === 'function' ? tg.isVersionAtLeast('6.9') : true;
+    return inTelegramContext && supportsCloudStorage;
   }
 
   private adapter(): NmtStorageAdapter {
@@ -145,18 +329,18 @@ export class StorageService {
       : new LocalStorageAdapter(this.prefix);
   }
 
-  getItem(key: string): string | null | Promise<string | null> {
+  getItem = (key: string): string | null | Promise<string | null> => {
     return this.adapter().getItem(key);
-  }
+  };
 
-  setItem(key: string, value: string): void | Promise<void> {
+  setItem = (key: string, value: string): void | Promise<void> => {
     return this.adapter().setItem(key, value);
-  }
+  };
 
-  removeItem(key: string): void | Promise<void> {
+  removeItem = (key: string): void | Promise<void> => {
     const adapter = this.adapter();
     return adapter.removeItem ? adapter.removeItem(key) : undefined;
-  }
+  };
 
   /** Number of localStorage keys living under this service prefix (fallback meter). */
   keyCount(): number {
@@ -173,11 +357,13 @@ export class StorageService {
   }
 }
 
-
 /** Singleton used across the hub. */
 export const storageService = new StorageService();
 
 /** Build an adapter bound to the current mode (drop-in for module props). */
 export function createStorageAdapter(mode?: StorageMode): NmtStorageAdapter {
-  return mode === 'telegram' ? new TelegramCloudStorageAdapter(DEFAULT_STORAGE_PREFIX) : new LocalStorageAdapter(DEFAULT_STORAGE_PREFIX);
+  const resolvedMode = mode ?? storageService.getStorageMode();
+  return resolvedMode === 'telegram'
+    ? new TelegramCloudStorageAdapter(DEFAULT_STORAGE_PREFIX)
+    : new LocalStorageAdapter(DEFAULT_STORAGE_PREFIX);
 }

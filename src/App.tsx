@@ -1,17 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Atom, Calculator, GraduationCap } from 'lucide-react';
 import {
   NmtMathTrainer,
-  createBrowserStorageAdapter,
   type NmtPersistedState,
   type NmtTabId,
 } from '../mathematics/src';
 import {
   NmtPhysicsModule,
-  createLocalStorageAdapter,
   type NmtPhysicsSnapshot,
   type NmtPhysicsTab,
 } from '../physics/src';
+import { storageService } from './services/storageService';
 
 type SubjectTab = 'math' | 'physics';
 const ACTIVE_TAB_KEY = 'nmt_hub_active_subject_v1';
@@ -53,9 +52,6 @@ export default function App() {
   const [physicsTab, setPhysicsTab] = useState<NmtPhysicsTab>('overview');
   const [mathStats, setMathStats] = useState({ completed: 0, attempts: 0 });
   const [physStats, setPhysStats] = useState({ completed: 0, total: 45, accuracy: 0 });
-
-  const mathStorage = useMemo(() => createBrowserStorageAdapter(), []);
-  const physicsStorage = useMemo(() => createLocalStorageAdapter('nmt_hub_'), []);
 
   const selectSubject = useCallback((next: SubjectTab) => {
     setSubject(next);
@@ -187,8 +183,8 @@ export default function App() {
             embedded
             activeTab={mathTab}
             onTabChange={setMathTab}
-            storageAdapter={mathStorage}
-            storageKeyPrefix="nmt_hub_math_"
+            storageAdapter={storageService}
+            storageKeyPrefix="math_"
             assetBaseUrl=""
             onStateChange={onMathChange}
           />
@@ -200,7 +196,7 @@ export default function App() {
             hideStandaloneExport
             activeTab={physicsTab}
             onTabChange={setPhysicsTab}
-            storage={physicsStorage}
+            storage={storageService}
             storageKeyPrefix="physics_"
             diagramsBasePath="/"
             onStateChange={onPhysicsChange}
