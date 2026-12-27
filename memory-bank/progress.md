@@ -1,0 +1,39 @@
+# Progress
+
+## ✅ Done
+
+- **Project brief** (`memory-bank/projectbrief.md`) — meta: NMT Hub platform for NMT/ZNO prep via TypeScript + Telegram Mini App. Two modules: mathematics (53 sessions, 1627 tasks) and physics (45 tests, 1447 tasks + 1316 diagrams).
+- **System patterns** (`memory-bank/systemPatterns.md`) — architectural constraints: isomorphic modules of physics/math with integration via `NmtStorageAdapter`. Strategy pattern for `localStorage` ↔ `Telegram CloudStorage`. 4KB limit per key. 1024-key total limit.
+- **Active context** (`memory-bank/activeContext.md`) — current focus, completed steps, open tasks.
+- **Unified design system** — Tailwind CSS v4, Palette `#F6F7F9`, `#1D4ED8`, `#E2E6EC`, `#0F172A`, fonts (Plus Jakarta Sans, Manrope, Inter, JetBrains Mono).
+- **UI header** — subject switcher (`math`/`physics`), tab navigator per subject, progress cards.
+- **Hash‑based subject routing** (`#math` / `#physics`) persisted via `localStorage`.
+- **Multi‑subject public plugin** (`vite.config.ts`) — `nmt-hub-multi-public` loads `mathematics/public` & `physics/public` on‑demand.
+- **Memory Bank skeleton** — `projectbrief.md`, `systemPatterns.md`, `activeContext.md` created.
+
+## 🔄 In Progress
+
+1. **Implement `src/services/storageService.ts`** (Strategy pattern `'local'` vs `'telegram'`).
+   - Full `NmtStorageAdapter` wrappers.
+   - `getStorageMode()`, `setStorageMode()`, `isTelegramAvailable()`.
+   - Promise wrappers for `Telegram.WebApp.CloudStorage` with 4 KB value limit.
+   - Auto fallback on Telegram unavailable → `'local'`.
+   - Console logs for init & mode changes.
+2. **Integrate Telegram WebApp SDK** in `index.html` — script tag added, initialise `WebApp.ready()` / `WebApp.expand()` in `main.tsx`, theme adaptation.
+3. **Create `.clinerules`** — per‑model session rules (read memory‑bank, update activeContext/progress, never violate systemPatterns).
+4. **Enforce 4 KB CloudStorage key limits** — shard progress across keys (`nmt_math_state_v2`, `nmt_math_progress_v1`, `nmt_phy_progress_v1`, `nmt_phy_trainer_v1`).
+5. **Update `src/App.tsx`** to consume `storageService` instead of raw adapters.
+
+## ⏳ Next Steps
+
+- Write unit tests for `storageService` (`npm run lint` + `tsc --noEmit` compatibility).
+- Run `npm run build` to verify no type errors.
+- Add Telegram `BackButton` handler.
+- Implement UI storage‑mode switcher in the header.
+- Add stored‑key count monitoring with warning when approaching 1024 limit.
+
+## ⏳ Pending / Future
+
+- Progressive enhancement: persistent cloud sync for multi‑session users.
+- Add analytics telemetry for storage mode usage.
+- Support export/import of progress JSON for backup.
