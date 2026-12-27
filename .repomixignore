@@ -77,3 +77,4 @@ coverage/
 *.aistudio
 **/public/**
 **/scripts/**
+*.patch
