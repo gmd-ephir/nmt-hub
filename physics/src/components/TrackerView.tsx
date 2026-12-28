@@ -21,6 +21,7 @@ interface TrackerViewProps {
   coveredTemplateIds: Set<string>;
   forecast: SaturationForecast;
   variantAnswers?: Record<string, Record<string, number>>;
+  officialAnsweredCounts?: Record<string, number>;
   onToggleTest: (testId: string) => void;
   onStartVariant: (testId: string) => void;
   onExportJson: () => void;
@@ -46,6 +47,7 @@ export function TrackerView({
   coveredTemplateIds,
   forecast,
   variantAnswers,
+  officialAnsweredCounts,
   onToggleTest,
   onStartVariant,
   onExportJson,
@@ -427,9 +429,9 @@ export function TrackerView({
             const allIds = Array.from(testTemplateMap.get(r.test.id) ?? []);
             const newSet = new Set(r.newTemplateIds);
             const answeredMap = variantAnswers?.[r.test.id];
-            const answeredCount = answeredMap
-              ? Object.keys(answeredMap).length
-              : 0;
+            const answeredCount =
+              officialAnsweredCounts?.[r.test.id] ??
+              (answeredMap ? Object.keys(answeredMap).length : 0);
 
             return (
               <div
@@ -587,9 +589,9 @@ export function TrackerView({
                   );
                   const newSet = new Set(r.newTemplateIds);
                   const answeredMap = variantAnswers?.[r.test.id];
-                  const answeredCount = answeredMap
-                    ? Object.keys(answeredMap).length
-                    : 0;
+                  const answeredCount =
+                    officialAnsweredCounts?.[r.test.id] ??
+                    (answeredMap ? Object.keys(answeredMap).length : 0);
 
                   return (
                     <Fragment key={r.test.id}>

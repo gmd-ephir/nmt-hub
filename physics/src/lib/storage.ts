@@ -1,4 +1,6 @@
 import type {
+  ArchiveTaskKind,
+  OfficialSavedAnswer,
   ProgressState,
   TemplateTrainerStats,
   TrainerProgress,
@@ -9,6 +11,7 @@ import type { NmtStorageAdapter } from './embed';
 export const DEFAULT_STORAGE_PREFIX = 'nmt_physics_';
 const PROGRESS_KEY_SUFFIX = 'templates_progress_v1';
 const TRAINER_KEY_SUFFIX = 'trainer_progress_v1';
+export const OFFICIAL_ANSWERS_KEY_SUFFIX = 'official_answers_v1';
 
 const STORAGE_KEY = `${DEFAULT_STORAGE_PREFIX}${PROGRESS_KEY_SUFFIX}`;
 const TRAINER_STORAGE_KEY = `${DEFAULT_STORAGE_PREFIX}${TRAINER_KEY_SUFFIX}`;
@@ -21,6 +24,10 @@ export function getProgressStorageKey(prefix = DEFAULT_STORAGE_PREFIX): string {
 
 export function getTrainerStorageKey(prefix = DEFAULT_STORAGE_PREFIX): string {
   return `${prefix}${TRAINER_KEY_SUFFIX}`;
+}
+
+export function getOfficialAnswersStorageKey(prefix = DEFAULT_STORAGE_PREFIX): string {
+  return `${prefix}${OFFICIAL_ANSWERS_KEY_SUFFIX}`;
 }
 
 interface TelegramCloudStorage {
@@ -468,6 +475,74 @@ export async function saveTrainerProgressWithAdapter(
   } catch {
     // Ignore host storage write errors
   }
+}
+
+export function sanitizeOfficialAnswers(
+  rawObj: unknown,
+): Record<string, OfficialSavedAnswer> {
+  if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) return {};
+  const result: Record<string, OfficialSavedAnswer> = {};
+  for (const [taskId, val] of Object.entries(rawObj as Record<string, unknown>)) {
+    if (!taskId || !val || typeof val !== 'object') continue;
+    const ans = val as Partial<OfficialSavedAnswer>;
+    if (typeof ans.correct !== 'boolean') continue;
+    result[taskId] = {
+      kind: typeof ans.kind === 'string' ? ans.kind : 'choice',
+      ...(typeof ans.choice === 'number' ? { choice: ans.choice } : {}),
+      ...(ans.match && typeof ans.match === 'object' ? { match: ans.match } : {}),
+      ...(typeof ans.num === 'string' ? { num: ans.num } : {}),
+      ...(Array.isArray(ans.multi) ? { multi: ans.multi.map(String) } : {}),
+      correct: ans.correct,
+    };
+  }
+  return result;
+}
+
+export function loadOfficialAnswersLocal(
+  key = getOfficialAnswersStorageKey(),
+): Record<string, OfficialSavedAnswer> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return {};
+    return sanitizeOfficialAnswers(JSON.parse(raw));
+  } catch {
+    return {};
+  }
+}
+
+export async function loadOfficialAnswersWithAdapter(
+  adapter: NmtStorageAdapter,
+  prefix = DEFAULT_STORAGE_PREFIX,
+): Promise<Record<string, OfficialSavedAnswer>> {
+  try {
+    const raw = await adapter.getItem(getOfficialAnswersStorageKey(prefix));
+    if (!raw) return {};
+    return sanitizeOfficialAnswers(JSON.parse(raw));
+  } catch {
+    return {};
+  }
+}
+
+export async function saveOfficialAnswersWithAdapter(
+  adapter: NmtStorageAdapter,
+  answers: Record<string, OfficialSavedAnswer>,
+  prefix = DEFAULT_STORAGE_PREFIX,
+): Promise<void> {
+  try {
+    await adapter.setItem(
+      getOfficialAnswersStorageKey(prefix),
+      JSON.stringify(answers),
+    );
+  } catch {
+    // Ignore host storage write errors
+  }
+}
+
+export function findFirstUnansweredOfficialTask<
+  T extends { id: string; kind: ArchiveTaskKind },
+>(tasks: T[], answers: Record<string, OfficialSavedAnswer>): T | null {
+  return tasks.find((t) => t.kind !== 'info' && !answers[t.id]) ?? null;
 }
 
 export function downloadTextFile(

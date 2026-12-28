@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import {
   ArrowRight,
   Award,
@@ -27,7 +27,14 @@ import {
   ARCHIVE_WITH_DUAL_IMAGES,
   ARCHIVE_WITH_IMAGES,
 } from '../lib/archiveLoader';
-import { DEFAULT_STORAGE_PREFIX } from '../lib/storage';
+import {
+  DEFAULT_STORAGE_PREFIX,
+  findFirstUnansweredOfficialTask,
+  getOfficialAnswersStorageKey,
+  loadOfficialAnswersLocal,
+  loadOfficialAnswersWithAdapter,
+  saveOfficialAnswersWithAdapter,
+} from '../lib/storage';
 import { PROCESS_NOTES } from '../data/processNotes';
 import {
   computeTrainerSummary,
@@ -40,6 +47,7 @@ import type {
   ArchiveTask,
   ArchiveTaskKind,
   ExamTest,
+  OfficialSavedAnswer,
   PhysicsTemplate,
   SectionId,
   TrainerFocusMode,
@@ -48,28 +56,15 @@ import type {
 } from '../types/physics';
 import { AlgebraicBridgeList } from './AlgebraicBridgeList';
 import { MathText } from './MathText';
-import { OfficialTaskCard, type OfficialSavedAnswer } from './OfficialTaskCard';
+import { OfficialTaskCard } from './OfficialTaskCard';
 
 const OPTION_LETTERS = ['А', 'Б', 'В', 'Г'] as const;
-const OFFICIAL_ANSWERS_SUFFIX = 'official_answers_v1';
 
 type DiagramSubMode = 'official_dual' | 'official_all';
 
 const ARCHIVE_BY_TEST_QNUM = new Map<string, ArchiveTask>(
   ALL_ARCHIVE_TASKS.map((t) => [`${t.testId}:${t.qNum}`, t]),
 );
-
-function loadOfficialAnswersLocal(key: string): Record<string, OfficialSavedAnswer> {
-  if (typeof window === 'undefined') return {};
-  try {
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as Record<string, OfficialSavedAnswer>;
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch {
-    return {};
-  }
-}
 
 interface TrainerViewProps {
   tasks: TrainerTask[];
@@ -83,6 +78,9 @@ interface TrainerViewProps {
   storage?: NmtStorageAdapter;
   storageKeyPrefix?: string;
   storageLabel?: string;
+  officialAnswers?: Record<string, OfficialSavedAnswer>;
+  onUpdateOfficialAnswers?: Dispatch<SetStateAction<Record<string, OfficialSavedAnswer>>>;
+  officialHydrated?: boolean;
   diagramsBasePath?: string;
   focusTemplateId: string | null;
   focusTestId: string | null;
@@ -113,6 +111,9 @@ export function TrainerView({
   storage,
   storageKeyPrefix = DEFAULT_STORAGE_PREFIX,
   storageLabel,
+  officialAnswers: externalOfficialAnswers,
+  onUpdateOfficialAnswers,
+  officialHydrated: externalOfficialHydrated,
   diagramsBasePath = '/',
   focusTemplateId,
   focusTestId,
@@ -126,7 +127,7 @@ export function TrainerView({
   onOpenTemplate,
   devMode,
 }: TrainerViewProps) {
-  const officialAnswersKey = `${storageKeyPrefix}${OFFICIAL_ANSWERS_SUFFIX}`;
+  const officialAnswersKey = getOfficialAnswersStorageKey(storageKeyPrefix);
   const initialTestId = focusVariantTarget?.testId ?? focusTestId;
   const [mode, setMode] = useState<TrainerFocusMode>(() =>
     initialTestId ? 'variant' : focusTemplateId ? 'template' : 'smart_gaps',
@@ -159,52 +160,55 @@ export function TrainerView({
   const [hintTemplateId, setHintTemplateId] = useState<string | null>(null);
   const [showAnnotatedDiagram, setShowAnnotatedDiagram] = useState<boolean>(true);
 
-  const [officialAnswers, setOfficialAnswers] = useState<
+  const [localOfficialAnswers, setLocalOfficialAnswers] = useState<
     Record<string, OfficialSavedAnswer>
-  >(() => (storage ? {} : loadOfficialAnswersLocal(officialAnswersKey)));
-  const [officialHydrated, setOfficialHydrated] = useState<boolean>(() => !storage);
+  >(() => (externalOfficialAnswers || storage ? {} : loadOfficialAnswersLocal(officialAnswersKey)));
+  const [localOfficialHydrated, setLocalOfficialHydrated] = useState<boolean>(
+    () => Boolean(externalOfficialAnswers) || !storage,
+  );
+  const [completedVariantReview, setCompletedVariantReview] = useState<
+    Record<string, Record<string, OfficialSavedAnswer>>
+  >({});
+
+  const officialAnswers = externalOfficialAnswers ?? localOfficialAnswers;
+  const updateOfficialAnswers = onUpdateOfficialAnswers ?? setLocalOfficialAnswers;
+  const effectiveOfficialHydrated =
+    externalOfficialHydrated ?? (externalOfficialAnswers ? true : localOfficialHydrated);
 
   useEffect(() => {
+    if (externalOfficialAnswers) return;
     if (!storage) {
-      setOfficialHydrated(true);
+      setLocalOfficialHydrated(true);
       return;
     }
     let cancelled = false;
-    setOfficialHydrated(false);
-    Promise.resolve(storage.getItem(officialAnswersKey))
-      .then((raw) => {
+    setLocalOfficialHydrated(false);
+    loadOfficialAnswersWithAdapter(storage, storageKeyPrefix)
+      .then((loaded) => {
         if (cancelled) return;
-        if (raw) {
-          try {
-            const parsed = JSON.parse(raw) as Record<string, OfficialSavedAnswer>;
-            if (parsed && typeof parsed === 'object') setOfficialAnswers(parsed);
-          } catch {
-            // ignore malformed payload
-          }
-        }
-        setOfficialHydrated(true);
+        setLocalOfficialAnswers(loaded);
+        setLocalOfficialHydrated(true);
       })
       .catch(() => {
-        if (!cancelled) setOfficialHydrated(true);
+        if (!cancelled) setLocalOfficialHydrated(true);
       });
     return () => {
       cancelled = true;
     };
-  }, [storage, officialAnswersKey]);
+  }, [externalOfficialAnswers, storage, storageKeyPrefix]);
 
   useEffect(() => {
-    if (!officialHydrated) return;
-    const serialized = JSON.stringify(officialAnswers);
+    if (externalOfficialAnswers || !localOfficialHydrated) return;
     if (storage) {
-      void Promise.resolve(storage.setItem(officialAnswersKey, serialized)).catch(() => {});
+      void saveOfficialAnswersWithAdapter(storage, localOfficialAnswers, storageKeyPrefix);
       return;
     }
     try {
-      window.localStorage.setItem(officialAnswersKey, serialized);
+      window.localStorage.setItem(officialAnswersKey, JSON.stringify(localOfficialAnswers));
     } catch {
       // Ignore quota errors
     }
-  }, [officialAnswers, storage, officialAnswersKey, officialHydrated]);
+  }, [externalOfficialAnswers, localOfficialAnswers, storage, storageKeyPrefix, officialAnswersKey, localOfficialHydrated]);
 
   const templateById = useMemo(
     () => new Map(templates.map((t) => [t.id, t])),
@@ -342,7 +346,21 @@ export function TrainerView({
   ]);
 
   useEffect(() => {
-    if (mode !== 'variant' || officialList.length === 0) return;
+    if (mode !== 'variant' || officialList.length === 0 || !effectiveOfficialHydrated) return;
+    const solvableTasks = officialList.filter((t) => t.kind !== 'info');
+    const allSolvableSaved =
+      solvableTasks.length > 0 &&
+      solvableTasks.every((t) => Boolean(officialAnswers[t.id]));
+    if (allSolvableSaved && !completedVariantReview[selectedTestId]) {
+      const testTaskIds = new Set(officialList.map((t) => t.id));
+      updateOfficialAnswers((prev) => {
+        const next = { ...prev };
+        for (const id of testTaskIds) delete next[id];
+        return next;
+      });
+      setActiveOfficialId(officialList[0].id);
+      return;
+    }
     if (pendingSlotTarget && pendingSlotTarget.testId === selectedTestId) {
       const exact =
         (typeof pendingSlotTarget.qNum === 'number'
@@ -360,9 +378,26 @@ export function TrainerView({
       return;
     }
     const firstUnanswered =
-      officialList.find((t) => !officialAnswers[t.id]) ?? officialList[0];
+      findFirstUnansweredOfficialTask(officialList, officialAnswers) ?? officialList[0];
     setActiveOfficialId(firstUnanswered.id);
-  }, [mode, officialList, activeOfficialId, pendingSlotTarget, selectedTestId, officialAnswers]);
+  }, [
+    mode,
+    officialList,
+    effectiveOfficialHydrated,
+    activeOfficialId,
+    pendingSlotTarget,
+    selectedTestId,
+    officialAnswers,
+    completedVariantReview,
+    updateOfficialAnswers,
+  ]);
+
+  const getSavedOfficialAnswer = useCallback(
+    (taskId: string): OfficialSavedAnswer | undefined =>
+      officialAnswers[taskId] ??
+      (mode === 'variant' ? completedVariantReview[selectedTestId]?.[taskId] : undefined),
+    [officialAnswers, completedVariantReview, mode, selectedTestId],
+  );
 
   const activeOfficialIdx = useMemo(() => {
     if (officialList.length === 0) return -1;
@@ -391,7 +426,7 @@ export function TrainerView({
     for (const t of officialList) {
       if (t.imgs?.length) withImg++;
       if (t.imgExps?.length) withExpImg++;
-      const a = officialAnswers[t.id];
+      const a = getSavedOfficialAnswer(t.id);
       if (a) {
         answered++;
         if (a.correct) correct++;
@@ -405,14 +440,64 @@ export function TrainerView({
       withExpImg,
       accuracyPct: answered > 0 ? Math.round((correct / answered) * 100) : 0,
     };
-  }, [mode, officialList, officialAnswers]);
+  }, [mode, officialList, getSavedOfficialAnswer]);
+
+  const isVariantFinished =
+    mode === 'variant' &&
+    Boolean(variantStats && variantStats.total > 0 && variantStats.answered >= variantStats.total);
+
+  const handleRestartVariant = useCallback(() => {
+    const testTaskIds = new Set(officialList.map((t) => t.id));
+    updateOfficialAnswers((prev) => {
+      const next = { ...prev };
+      for (const id of testTaskIds) delete next[id];
+      return next;
+    });
+    setCompletedVariantReview((prev) => {
+      if (!prev[selectedTestId]) return prev;
+      const next = { ...prev };
+      delete next[selectedTestId];
+      return next;
+    });
+    setActiveOfficialId(officialList[0]?.id ?? null);
+    setLastAwarded(0);
+  }, [officialList, selectedTestId, updateOfficialAnswers]);
 
   const handleSubmitOfficialAnswer = (answer: OfficialSavedAnswer) => {
     if (!activeOfficialTask) return;
-    setOfficialAnswers((prev) => ({
-      ...prev,
-      [activeOfficialTask.id]: answer,
-    }));
+    if (mode === 'variant' && selectedTestMeta) {
+      const testId = selectedTestMeta.id;
+      const solvableTasks = officialList.filter((t) => t.kind !== 'info');
+      const nextTestMap: Record<string, OfficialSavedAnswer> = {};
+      for (const t of officialList) {
+        const existing = t.id === activeOfficialTask.id ? answer : getSavedOfficialAnswer(t.id);
+        if (existing) nextTestMap[t.id] = existing;
+      }
+      const allSolvableAnswered =
+        solvableTasks.length > 0 && solvableTasks.every((t) => Boolean(nextTestMap[t.id]));
+      if (allSolvableAnswered) {
+        setCompletedVariantReview((prev) => ({ ...prev, [testId]: nextTestMap }));
+        const testTaskIds = new Set(officialList.map((t) => t.id));
+        updateOfficialAnswers((prev) => {
+          const next = { ...prev };
+          for (const id of testTaskIds) delete next[id];
+          return next;
+        });
+        if (!completedTestIds.has(testId)) {
+          onMarkTestCompleted(testId);
+        }
+      } else {
+        updateOfficialAnswers((prev) => ({
+          ...prev,
+          [activeOfficialTask.id]: answer,
+        }));
+      }
+    } else {
+      updateOfficialAnswers((prev) => ({
+        ...prev,
+        [activeOfficialTask.id]: answer,
+      }));
+    }
 
     // Sync score / streak / accuracy directly into shared TrainerProgress
     if (activeOfficialTask.kind !== 'info') {
@@ -452,11 +537,18 @@ export function TrainerView({
 
   const handleResetOfficialAnswer = () => {
     if (!activeOfficialTask) return;
-    setOfficialAnswers((prev) => {
+    updateOfficialAnswers((prev) => {
       const next = { ...prev };
       delete next[activeOfficialTask.id];
       return next;
     });
+    if (mode === 'variant' && completedVariantReview[selectedTestId]?.[activeOfficialTask.id]) {
+      setCompletedVariantReview((prev) => {
+        const cur = { ...(prev[selectedTestId] ?? {}) };
+        delete cur[activeOfficialTask.id];
+        return { ...prev, [selectedTestId]: cur };
+      });
+    }
   };
 
   const handleNavOfficial = (delta: number) => {
@@ -566,6 +658,7 @@ export function TrainerView({
     setLastAwarded(0);
     setActiveTaskId(null);
     setActiveOfficialId(null);
+    setCompletedVariantReview({});
   };
 
   const handleDrillSpecificTemplate = (tplId: string) => {
@@ -726,7 +819,8 @@ export function TrainerView({
               title={`Рекорд серії: ${progress.bestStreak} · Слабких: ${summary.weakTemplatesCount} · Нових: ${summary.unfamiliarTemplatesCount}`}
               onClick={() => {
                 onResetTrainer();
-                setOfficialAnswers({});
+                updateOfficialAnswers({});
+                setCompletedVariantReview({});
                 setSelectedOption(null);
                 setLastAwarded(0);
                 setActiveTaskId(null);
@@ -805,9 +899,16 @@ export function TrainerView({
                 aria-label="Обрати варіант тесту"
                 value={selectedTestMeta?.id ?? ''}
                 onChange={(e) => {
+                  const prevTestId = selectedTestId;
                   setSelectedTestId(e.target.value);
                   setActiveOfficialId(null);
                   setLastAwarded(0);
+                  setCompletedVariantReview((prev) => {
+                    if (!prev[prevTestId]) return prev;
+                    const next = { ...prev };
+                    delete next[prevTestId];
+                    return next;
+                  });
                 }}
                 className="flex-1 min-w-[240px] min-h-[40px] px-3 py-2 text-[13px] font-medium border border-[#E2E6EC] rounded-lg bg-white text-slate-800"
               >
@@ -950,27 +1051,34 @@ export function TrainerView({
               {variantStats.answered > 0 && (
                 <button
                   type="button"
-                  onClick={() => {
-                    const testTaskIds = new Set(officialList.map((t) => t.id));
-                    setOfficialAnswers((prev) => {
-                      const next = { ...prev };
-                      for (const id of testTaskIds) delete next[id];
-                      return next;
-                    });
-                    setActiveOfficialId(officialList[0]?.id ?? null);
-                  }}
+                  onClick={handleRestartVariant}
                   className="min-h-[38px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E2E6EC] text-xs font-semibold text-slate-600 hover:text-red-700 hover:border-red-200 transition-colors whitespace-nowrap"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  Скинути варіант
+                  Пройти тест заново
                 </button>
               )}
             </div>
           </div>
 
+          {isVariantFinished && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900">
+              <span>
+                Тест пройдено до кінця! Проміжний прогрес очищено — при повторному відкритті тест почнеться з 1-го завдання.
+              </span>
+              <button
+                type="button"
+                onClick={handleRestartVariant}
+                className="shrink-0 rounded-md bg-emerald-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-800 cursor-pointer"
+              >
+                Пройти тест заново
+              </button>
+            </div>
+          )}
+
           <div className="flex flex-wrap gap-1.5">
             {officialList.map((q) => {
-              const saved = officialAnswers[q.id];
+              const saved = getSavedOfficialAnswer(q.id);
               const isCurrent = activeOfficialTask?.id === q.id;
               const hasImg = Boolean(q.imgs && q.imgs.length > 0);
               let cls =
@@ -1010,7 +1118,11 @@ export function TrainerView({
         {/* Problem Stage */}
         {isOfficialMode ? (
           <div className="lg:col-span-8">
-            {activeOfficialTask ? (
+            {mode === 'variant' && !effectiveOfficialHydrated ? (
+              <div className="bg-white border border-[#E2E6EC] rounded-xl p-10 text-center text-sm text-slate-500">
+                Завантаження прогресу тесту…
+              </div>
+            ) : activeOfficialTask ? (
               <OfficialTaskCard
                 task={activeOfficialTask}
                 indexLabel={`${activeOfficialIdx + 1} / ${officialList.length}`}
@@ -1021,7 +1133,7 @@ export function TrainerView({
                     `${activeOfficialTask.testId}:${activeOfficialTask.qNum}`,
                   ) ?? null
                 }
-                saved={officialAnswers[activeOfficialTask.id]}
+                saved={getSavedOfficialAnswer(activeOfficialTask.id)}
                 isLearned={
                   activeOfficialTemplate
                     ? learnedTemplateIds.has(activeOfficialTemplate.id)

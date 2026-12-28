@@ -9,12 +9,14 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { GreedyPlan, TestSummary } from '../analytics';
+import { VariantProgressMap } from '../lib/storage';
 
 interface TrackerViewProps {
   tests: TestSummary[];
   completedTestIds: string[];
   digitizedTestIds: Set<string>;
   greedyPlan: GreedyPlan;
+  variantProgress?: VariantProgressMap;
   onToggleTest: (testId: string) => void;
   onOpenVariant: (testId: string) => void;
   onExportJson: () => void;
@@ -26,6 +28,7 @@ export const TrackerView: React.FC<TrackerViewProps> = ({
   completedTestIds,
   digitizedTestIds,
   greedyPlan,
+  variantProgress,
   onToggleTest,
   onOpenVariant,
   onExportJson,
@@ -262,7 +265,10 @@ export const TrackerView: React.FC<TrackerViewProps> = ({
                     onClick={() => onOpenVariant(t.testId)}
                     className="shrink-0 rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 cursor-pointer"
                   >
-                    Пройти
+                    {(() => {
+                      const savedCount = Object.keys(variantProgress?.[t.testId] ?? {}).length;
+                      return savedCount > 0 && !done ? `Продовжити (${savedCount})` : 'Пройти';
+                    })()}
                   </button>
                 ) : (
                   <span className="shrink-0 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-medium text-slate-500">

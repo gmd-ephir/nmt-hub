@@ -121,6 +121,15 @@ export type ArchiveTaskKind =
   | 'multi_numeric'
   | 'info';
 
+export interface OfficialSavedAnswer {
+  kind: ArchiveTaskKind;
+  choice?: number;
+  match?: Record<string, string>;
+  num?: string;
+  multi?: string[];
+  correct: boolean;
+}
+
 export interface ArchiveMatchItem {
   k: string;
   t: string;

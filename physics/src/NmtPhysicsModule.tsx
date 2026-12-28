@@ -28,12 +28,16 @@ import {
   createEmptyProgress,
   DEFAULT_STORAGE_PREFIX,
   downloadTextFile,
+  getOfficialAnswersStorageKey,
   initTelegramMiniApp,
+  loadOfficialAnswersLocal,
+  loadOfficialAnswersWithAdapter,
   loadProgress,
   loadProgressWithAdapter,
   loadTrainerProgress,
   loadTrainerProgressWithAdapter,
   sanitizeTrainerProgress,
+  saveOfficialAnswersWithAdapter,
   saveProgress,
   saveProgressWithAdapter,
   saveTrainerProgress,
@@ -45,7 +49,7 @@ import type {
   NmtPhysicsTab,
 } from './lib/embed';
 import { createEmptyTrainerProgress } from './lib/trainer';
-import type { ProgressState, TrainerProgress } from './types/physics';
+import type { OfficialSavedAnswer, ProgressState, TrainerProgress } from './types/physics';
 import { OverviewView } from './components/OverviewView';
 import { TrainerView } from './components/TrainerView';
 import { TrackerView } from './components/TrackerView';
@@ -55,6 +59,9 @@ import { TrendsView } from './components/TrendsView';
 
 const VALID_TEST_IDS = new Set(EXAM_TESTS.map((t) => t.id));
 const VALID_TEMPLATE_IDS = new Set(PHYSICS_TEMPLATES.map((t) => t.id));
+const ARCHIVE_TASK_TEST_ID = new Map(
+  ALL_ARCHIVE_TASKS.map((t) => [t.id, t.testId]),
+);
 
 const NAV_TABS: { id: NmtPhysicsTab; label: string }[] = [
   { id: 'overview', label: 'Огляд' },
@@ -107,6 +114,11 @@ export function NmtPhysicsModule({
       ? createEmptyTrainerProgress()
       : loadTrainerProgress(VALID_TEMPLATE_IDS),
   );
+  const [officialAnswers, setOfficialAnswers] = useState<
+    Record<string, OfficialSavedAnswer>
+  >(() =>
+    storage ? {} : loadOfficialAnswersLocal(getOfficialAnswersStorageKey(storageKeyPrefix)),
+  );
   // Prevents overwriting host async storage before initial hydration completes
   const [hydrated, setHydrated] = useState<boolean>(() => !storage);
   const [notice, setNotice] = useState<{
@@ -136,10 +148,12 @@ export function NmtPhysicsModule({
           VALID_TEMPLATE_IDS,
           storageKeyPrefix,
         ),
-      ]).then(([loadedProgress, loadedTrainer]) => {
+        loadOfficialAnswersWithAdapter(storage, storageKeyPrefix),
+      ]).then(([loadedProgress, loadedTrainer, loadedOfficialAnswers]) => {
         if (cancelled) return;
         setProgress(loadedProgress);
         setTrainerProgress(loadedTrainer);
+        setOfficialAnswers(loadedOfficialAnswers);
         setHydrated(true);
       });
       return () => {
@@ -194,6 +208,26 @@ export function NmtPhysicsModule({
       saveTrainerProgress(trainerProgress);
     }
   }, [trainerProgress, storage, storageKeyPrefix, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    if (storage) {
+      void saveOfficialAnswersWithAdapter(
+        storage,
+        officialAnswers,
+        storageKeyPrefix,
+      );
+      return;
+    }
+    try {
+      window.localStorage.setItem(
+        getOfficialAnswersStorageKey(storageKeyPrefix),
+        JSON.stringify(officialAnswers),
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [officialAnswers, storage, storageKeyPrefix, hydrated]);
 
   // Notify host NMT Hub about live progress snapshots
   useEffect(() => {
@@ -299,6 +333,15 @@ export function NmtPhysicsModule({
     () => PHYSICS_TEMPLATES.filter((t) => t.mathTrick !== null).length,
     [],
   );
+
+  const officialAnsweredCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const taskId of Object.keys(officialAnswers)) {
+      const testId = ARCHIVE_TASK_TEST_ID.get(taskId);
+      if (testId) counts[testId] = (counts[testId] ?? 0) + 1;
+    }
+    return counts;
+  }, [officialAnswers]);
 
   const trendsAnalytics = useMemo(
     () => computeTrendsAnalytics(EXAM_TESTS, PHYSICS_TEMPLATES),
@@ -641,6 +684,9 @@ export function NmtPhysicsModule({
                 storage={storage}
                 storageKeyPrefix={storageKeyPrefix}
                 storageLabel={storage ? 'Сховище НМТ Хабу' : undefined}
+                officialAnswers={officialAnswers}
+                onUpdateOfficialAnswers={setOfficialAnswers}
+                officialHydrated={hydrated}
                 diagramsBasePath={diagramsBasePath}
                 focusTemplateId={drillTemplateId}
                 focusTestId={focusTestId}
@@ -667,6 +713,7 @@ export function NmtPhysicsModule({
                 coveredTemplateIds={coveredTemplateIds}
                 forecast={forecast}
                 variantAnswers={trainerProgress.variantAnswers}
+                officialAnsweredCounts={officialAnsweredCounts}
                 onToggleTest={toggleTest}
                 onStartVariant={handleStartVariant}
                 onExportJson={handleExportJson}

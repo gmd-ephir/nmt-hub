@@ -16,8 +16,11 @@ import {
 import {
   createMemoryStorageAdapter,
   loadNmtState,
+  loadVariantProgress,
   saveNmtState,
+  saveVariantProgress,
   buildStorageKey,
+  findFirstUnsolvedTaskIndex,
 } from './storage';
 import { resolveNmtAssetUrl, createHubSyncAdapter } from './hubExport';
 import { CompactTask } from '../data/archiveTypes';
@@ -224,6 +227,29 @@ test('hubExport helpers resolve URLs and adapt hub async storage without localSt
   await saveNmtState(hubAdapter, { ...state, completedTestIds: ['2007_main'] }, 'nmt_hub_');
   const reloaded = await loadNmtState(hubAdapter, 'nmt_hub_');
   assert.deepEqual(reloaded.completedTestIds, ['2007_main']);
+});
+
+test('variant intermediate progress saves per-task answers, finds first unsolved task, and resets cleanly', async () => {
+  const adapter = createMemoryStorageAdapter();
+  const tasks = [sampleChoice, sampleMatch, sampleNumeric];
+
+  await saveVariantProgress(
+    adapter,
+    {
+      '2026_session1': {
+        '2026_s1#1': { kind: 'choice', userAns: 'В', correct: true, score: 1, maxScore: 1, at: 100 },
+      },
+    },
+    'math_'
+  );
+
+  const loaded = await loadVariantProgress(adapter, 'math_');
+  assert.equal(findFirstUnsolvedTaskIndex(tasks, loaded['2026_session1']), 1);
+
+  await saveVariantProgress(adapter, {}, 'math_');
+  const cleared = await loadVariantProgress(adapter, 'math_');
+  assert.deepEqual(cleared, {});
+  assert.equal(findFirstUnsolvedTaskIndex(tasks, cleared['2026_session1']), 0);
 });
 
 test('sharded archive JSON integrity (20 files, 1627/1627 full text+LaTeX, zero screenshot cards, valid official diagrams)', () => {

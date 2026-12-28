@@ -30,10 +30,15 @@ export {
   clearNmtState,
   createBrowserStorageAdapter,
   createMemoryStorageAdapter,
+  findFirstUnsolvedTaskIndex,
   loadNmtState,
+  loadVariantProgress,
   parsePersistedState,
+  parseVariantProgress,
   saveNmtState,
+  saveVariantProgress,
 } from './lib/storage';
+export type { SavedVariantTaskAnswer, VariantProgressMap } from './lib/storage';
 
 export {
   buildDistilledExplanation,

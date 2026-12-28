@@ -22,12 +22,16 @@ import {
   selectTrainerQueue,
 } from './trainer.ts';
 import {
+  findFirstUnansweredOfficialTask,
+  loadOfficialAnswersWithAdapter,
   loadProgressWithAdapter,
   loadTrainerProgressWithAdapter,
   sanitizeTrainerProgress,
+  saveOfficialAnswersWithAdapter,
   saveProgressWithAdapter,
   saveTrainerProgressWithAdapter,
 } from './storage.ts';
+import { ARCHIVE_BY_TEST } from './archiveLoader.ts';
 
 test('sharded tasks cover all 99 templates with valid options, answer bounds, and 3-part exp', () => {
   assert.ok(
@@ -356,4 +360,28 @@ test('async NmtStorageAdapter persists and isolates keys by prefix and resolveDi
   assert.equal(resolveDiagramUrl('diagrams/zno/39744_2_1.jpg'), '/diagrams/zno/39744_2_1.jpg');
   assert.equal(resolveDiagramUrl('/diagrams/zno/39744_2_1.jpg', '/nmt-hub/physics'), '/nmt-hub/physics/diagrams/zno/39744_2_1.jpg');
   assert.equal(resolveDiagramUrl('https://cdn.example.com/a.png', '/sub/'), 'https://cdn.example.com/a.png');
+});
+
+test('official variant answers persist via adapter, find first unanswered task, and clear cleanly', async () => {
+  const store = new Map<string, string>();
+  const adapter: NmtStorageAdapter = {
+    getItem: async (k) => store.get(k) ?? null,
+    setItem: async (k, v) => {
+      store.set(k, v);
+    },
+    removeItem: async (k) => {
+      store.delete(k);
+    },
+  };
+  const tasks = ARCHIVE_BY_TEST.get('2026_1') ?? [];
+  assert.ok(tasks.length >= 2);
+
+  await saveOfficialAnswersWithAdapter(adapter, { [tasks[0].id]: { kind: tasks[0].kind, choice: 0, correct: true } }, 'physics_');
+  const loaded = await loadOfficialAnswersWithAdapter(adapter, 'physics_');
+  const next = findFirstUnansweredOfficialTask(tasks, loaded);
+  assert.equal(next?.id, tasks[1].id);
+
+  await saveOfficialAnswersWithAdapter(adapter, {}, 'physics_');
+  const cleared = await loadOfficialAnswersWithAdapter(adapter, 'physics_');
+  assert.equal(findFirstUnansweredOfficialTask(tasks, cleared)?.id, tasks[0].id);
 });

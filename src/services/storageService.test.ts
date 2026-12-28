@@ -8,6 +8,10 @@ import {
 
 test('parseStorageKey and formatLogicalKey isolate namespaces cleanly', () => {
   assert.deepEqual(parseStorageKey('math_state_v2'), { namespace: 'math', key: 'state_v2' });
+  assert.deepEqual(parseStorageKey('math_variant_progress_v1'), {
+    namespace: 'math',
+    key: 'variant_progress_v1',
+  });
   assert.deepEqual(parseStorageKey('physics_trainer_progress_v1'), {
     namespace: 'physics',
     key: 'trainer_progress_v1',
@@ -22,6 +26,7 @@ test('parseStorageKey and formatLogicalKey isolate namespaces cleanly', () => {
   });
 
   assert.equal(formatLogicalKey('math', 'state_v2'), 'math_state_v2');
+  assert.equal(formatLogicalKey('math', 'variant_progress_v1'), 'math_variant_progress_v1');
   assert.equal(formatLogicalKey('math', 'legacy_progress_v1'), 'nmt_math_lab_progress_v1');
   assert.equal(formatLogicalKey('physics', 'official_answers_v1'), 'physics_official_answers_v1');
   assert.equal(formatLogicalKey('shared', 'active_subject_v1'), 'active_subject_v1');

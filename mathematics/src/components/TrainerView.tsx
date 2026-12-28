@@ -33,6 +33,11 @@ import {
   rawToNmt200,
   selectSmartQueue,
 } from '../lib/trainer';
+import {
+  SavedVariantTaskAnswer,
+  VariantProgressMap,
+  findFirstUnsolvedTaskIndex,
+} from '../lib/storage';
 import { resolveNmtAssetUrl } from '../lib/hubExport';
 import { SECTION_STYLES, hasHiddenTrick } from '../lib/uiHelpers';
 import { MathText } from './MathText';
@@ -61,7 +66,10 @@ interface TrainerViewProps {
   greedyNextStep?: GreedyStep | null;
   assetBaseUrl?: string;
   deepLink?: TrainerDeepLink | null;
+  variantProgress?: VariantProgressMap;
   onRecordAttempt: (attempt: TaskAttempt) => void;
+  onSaveVariantAnswer?: (testId: string, taskId: string, entry: SavedVariantTaskAnswer) => void;
+  onClearVariantProgress?: (testId: string) => void;
   onToggleTestComplete: (testId: string, forceComplete?: boolean) => void;
   onSaveSession: (session: {
     mode: TrainerMode;
@@ -90,6 +98,41 @@ interface DraftState {
   grade?: GradeResult;
 }
 
+function restoreDraftsFromVariantProgress(
+  tasks: CompactTask[],
+  savedMap?: Record<string, SavedVariantTaskAnswer>
+): Record<string, DraftState> {
+  if (!savedMap) return {};
+  const restored: Record<string, DraftState> = {};
+  for (const t of tasks) {
+    const saved = savedMap[t.id];
+    if (!saved) continue;
+    const draft: DraftState = {
+      checked: true,
+      grade: {
+        correct: saved.correct,
+        score: saved.score,
+        maxScore: saved.maxScore,
+        detail: saved.detail,
+      },
+    };
+    if (t.kind === 'choice' && typeof saved.userAns === 'string') {
+      draft.choice = saved.userAns as MatchColKey;
+    } else if (t.kind === 'match' && Array.isArray(saved.userAns)) {
+      draft.match = saved.userAns as Array<MatchColKey | null>;
+    } else if (t.kind === 'numeric' && typeof saved.userAns === 'string') {
+      draft.numeric = saved.userAns;
+    } else if (t.kind === 'multi_numeric' && Array.isArray(saved.userAns)) {
+      draft.multiNumeric = saved.userAns.map((v) => String(v ?? ''));
+    } else if (t.kind === 'open') {
+      draft.openRevealed = true;
+      draft.openText = typeof saved.openText === 'string' ? saved.openText : '';
+    }
+    restored[t.id] = draft;
+  }
+  return restored;
+}
+
 const MODE_TABS: Array<{ id: TrainerMode; label: string; icon: React.ReactNode }> = [
   { id: 'variant', label: 'Варіант НМТ/ЗНО', icon: <FileText className="h-3.5 w-3.5" /> },
   { id: 'smart', label: 'Під твої прогалини', icon: <Sparkles className="h-3.5 w-3.5" /> },
@@ -107,7 +150,10 @@ export const TrainerView: React.FC<TrainerViewProps> = ({
   greedyNextStep,
   assetBaseUrl,
   deepLink,
+  variantProgress,
   onRecordAttempt,
+  onSaveVariantAnswer,
+  onClearVariantProgress,
   onToggleTestComplete,
   onSaveSession,
   devMode,
@@ -172,6 +218,7 @@ export const TrainerView: React.FC<TrainerViewProps> = ({
         tricksOnly?: boolean;
         focusTaskId?: string;
         notice?: string | null;
+        resetProgress?: boolean;
       }
     ) => {
       const testId = opts?.testId ?? selectedTestId;
@@ -182,6 +229,7 @@ export const TrainerView: React.FC<TrainerViewProps> = ({
 
       let list: CompactTask[] = [];
       let nextNotice: string | null = opts?.notice ?? null;
+      let variantTargetTestId: string | null = null;
 
       if (nextMode === 'smart') {
         list = selectSmartQueue(fullTasks, attempts, { limit: 15, verifiedFirst: true });
@@ -189,6 +237,7 @@ export const TrainerView: React.FC<TrainerViewProps> = ({
         const targetTestId = interactiveTests.some((t) => t.testId === testId)
           ? testId
           : (interactiveTests[0]?.testId ?? testId);
+        variantTargetTestId = targetTestId;
         list = fullTasks
           .filter((t) => t.testId === targetTestId)
           .sort((a, b) => a.qNum - b.qNum);
@@ -232,14 +281,33 @@ export const TrainerView: React.FC<TrainerViewProps> = ({
       setQueueIds(ids);
       setShowSummary(false);
 
+      let resumeIdx = 0;
+      if (nextMode === 'variant' && variantTargetTestId) {
+        const savedMap = opts?.resetProgress ? undefined : variantProgress?.[variantTargetTestId];
+        if (savedMap && Object.keys(savedMap).length > 0 && list.length > 0) {
+          const firstUnsolvedIdx = findFirstUnsolvedTaskIndex(list, savedMap);
+          if (firstUnsolvedIdx === -1) {
+            onClearVariantProgress?.(variantTargetTestId);
+            setDrafts({});
+          } else {
+            setDrafts(restoreDraftsFromVariantProgress(list, savedMap));
+            resumeIdx = firstUnsolvedIdx;
+          }
+        } else {
+          setDrafts({});
+        }
+      } else {
+        setDrafts({});
+      }
+
       if (opts?.focusTaskId) {
         const found = ids.indexOf(opts.focusTaskId);
         setCurrentIdx(found >= 0 ? found : 0);
       } else {
-        setCurrentIdx(0);
+        setCurrentIdx(resumeIdx);
       }
     },
-    [fullTasks, interactiveTests, attempts, selectedTestId, onlyDualDiagrams, targetSection, targetTemplate, onlyTricks]
+    [fullTasks, interactiveTests, attempts, selectedTestId, onlyDualDiagrams, targetSection, targetTemplate, onlyTricks, variantProgress, onClearVariantProgress]
   );
 
   // Initial queue build: ALWAYS opens the greedy-algorithm recommended official variant first
@@ -284,6 +352,10 @@ export const TrainerView: React.FC<TrainerViewProps> = ({
             : `Архівна задача (${arch?.testLabel ?? deepLink.testId} №${deepLink.qNum}) ще не оцифрована — відкрито реальні інтерактивні завдання розділу «${sec}».`,
         });
       }
+    } else if (deepLink.testId && deepLink.mode === 'variant') {
+      setMode('variant');
+      setSelectedTestId(deepLink.testId);
+      buildQueue('variant', { testId: deepLink.testId, notice: null });
     } else if (deepLink.templateId) {
       const sample = allTasks.find((t) => t.tpl === deepLink.templateId);
       const sec = sample?.sec ?? 'all';
@@ -341,13 +413,11 @@ export const TrainerView: React.FC<TrainerViewProps> = ({
 
   const switchMode = (next: TrainerMode) => {
     setMode(next);
-    setDrafts({});
     buildQueue(next);
   };
 
   const handleVariantChange = (testId: string) => {
     setSelectedTestId(testId);
-    setDrafts({});
     buildQueue('variant', { testId });
   };
 
@@ -403,9 +473,36 @@ export const TrainerView: React.FC<TrainerViewProps> = ({
     return false;
   };
 
+  const persistVariantStep = (
+    task: CompactTask,
+    userAns: unknown,
+    grade: GradeResult,
+    openText?: string,
+    at = Date.now()
+  ) => {
+    if (mode !== 'variant' || !selectedTestId) return;
+    const allSolved = queue.length > 0 && queue.every((t) => t.id === task.id || Boolean(drafts[t.id]?.checked));
+    if (allSolved) {
+      onClearVariantProgress?.(selectedTestId);
+      return;
+    }
+    onSaveVariantAnswer?.(selectedTestId, task.id, {
+      kind: task.kind,
+      userAns,
+      correct: grade.correct,
+      score: grade.score,
+      maxScore: grade.maxScore,
+      detail: grade.detail,
+      ...(openText !== undefined ? { openText } : {}),
+      at,
+    });
+  };
+
   const handleOpenSelfGrade = (selfScore: number) => {
     if (!currentTask) return;
     const grade = gradeTask(currentTask, { selfScore });
+    const at = Date.now();
+    const userAns = { selfScore, note: draft.openText ?? '' };
     updateDraft(currentTask.id, { openRevealed: true, checked: true, grade });
     onRecordAttempt({
       taskId: currentTask.id,
@@ -414,9 +511,10 @@ export const TrainerView: React.FC<TrainerViewProps> = ({
       correct: grade.correct,
       score: grade.score,
       maxScore: grade.maxScore,
-      userAns: { selfScore, note: draft.openText ?? '' },
-      at: Date.now(),
+      userAns,
+      at,
     });
+    persistVariantStep(currentTask, userAns, grade, draft.openText ?? '', at);
   };
 
   const handleCheckAnswer = () => {
@@ -428,6 +526,7 @@ export const TrainerView: React.FC<TrainerViewProps> = ({
     else userAns = draft.multiNumeric ?? [];
 
     const grade = gradeTask(currentTask, userAns);
+    const at = Date.now();
     updateDraft(currentTask.id, { checked: true, grade });
     onRecordAttempt({
       taskId: currentTask.id,
@@ -437,8 +536,9 @@ export const TrainerView: React.FC<TrainerViewProps> = ({
       score: grade.score,
       maxScore: grade.maxScore,
       userAns,
-      at: Date.now(),
+      at,
     });
+    persistVariantStep(currentTask, userAns, grade, undefined, at);
   };
 
   const handleFinishSession = () => {
@@ -464,8 +564,17 @@ export const TrainerView: React.FC<TrainerViewProps> = ({
     });
     if (mode === 'variant' && selectedTestId) {
       onToggleTestComplete(selectedTestId, true);
+      onClearVariantProgress?.(selectedTestId);
     }
     setShowSummary(true);
+  };
+
+  const handleRestartVariant = () => {
+    if (mode === 'variant' && selectedTestId) {
+      onClearVariantProgress?.(selectedTestId);
+    }
+    setDrafts({});
+    buildQueue(mode, { testId: selectedTestId, resetProgress: true });
   };
 
   const dualCount = useMemo(
@@ -565,18 +674,30 @@ export const TrainerView: React.FC<TrainerViewProps> = ({
                     ))}
                   </select>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onToggleTestComplete(selectedTestId)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                    isVariantCompleted
-                      ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  {isVariantCompleted ? 'Позначено як пройдений' : 'Позначити пройденим'}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onToggleTestComplete(selectedTestId)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                      isVariantCompleted
+                        ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    {isVariantCompleted ? 'Позначено як пройдений' : 'Позначити пройденим'}
+                  </button>
+                  {sessionStats.answered > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleRestartVariant}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-red-200 hover:bg-red-50 hover:text-red-700 cursor-pointer"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      Пройти тест заново
+                    </button>
+                  )}
+                </div>
               </div>
               {greedyNextStep && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-2 text-xs text-blue-900">
@@ -777,13 +898,10 @@ export const TrainerView: React.FC<TrainerViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => {
-                setDrafts({});
-                buildQueue(mode);
-              }}
+              onClick={handleRestartVariant}
               className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 cursor-pointer"
             >
-              Пройти ще раз
+              {mode === 'variant' ? 'Пройти тест заново' : 'Пройти ще раз'}
             </button>
           </div>
         </div>

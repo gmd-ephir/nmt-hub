@@ -22,8 +22,12 @@ import {
   EMPTY_PERSISTED_STATE,
   createBrowserStorageAdapter,
   createMemoryStorageAdapter,
+  SavedVariantTaskAnswer,
+  VariantProgressMap,
   loadNmtState,
+  loadVariantProgress,
   saveNmtState,
+  saveVariantProgress,
 } from '../lib/storage';
 import { computeTemplateStats } from '../lib/trainer';
 import {
@@ -119,6 +123,7 @@ export const NmtMathTrainer: React.FC<NmtMathTrainerProps> = ({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [state, setState] = useState<NmtPersistedState>(initialState ?? EMPTY_PERSISTED_STATE);
+  const [variantProgress, setVariantProgress] = useState<VariantProgressMap>({});
   const [stateHydrated, setStateHydrated] = useState(false);
   const [deepLink, setDeepLink] = useState<TrainerDeepLink | null>(null);
   const [forecastSeed, setForecastSeed] = useState<number>(2027);
@@ -128,13 +133,15 @@ export const NmtMathTrainer: React.FC<NmtMathTrainerProps> = ({
     let active = true;
     (async () => {
       try {
-        const [loadedTasks, loadedState] = await Promise.all([
+        const [loadedTasks, loadedState, loadedVariantProgress] = await Promise.all([
           loadAllArchiveTasks(),
           initialState ? Promise.resolve(initialState) : loadNmtState(adapter, storageKeyPrefix),
+          loadVariantProgress(adapter, storageKeyPrefix),
         ]);
         if (!active) return;
         setTasks(loadedTasks);
         setState(loadedState);
+        setVariantProgress(loadedVariantProgress);
         setStateHydrated(true);
       } catch (err) {
         if (!active) return;
@@ -158,6 +165,13 @@ export const NmtMathTrainer: React.FC<NmtMathTrainerProps> = ({
       onStateChange(state);
     }
   }, [adapter, state, storageKeyPrefix, stateHydrated, storageAdapter, disableBrowserStorage, onStateChange]);
+
+  useEffect(() => {
+    if (!stateHydrated) return;
+    if (storageAdapter || !disableBrowserStorage) {
+      void saveVariantProgress(adapter, variantProgress, storageKeyPrefix);
+    }
+  }, [adapter, variantProgress, storageKeyPrefix, stateHydrated, storageAdapter, disableBrowserStorage]);
 
   const taskRecords = useMemo(() => tasks.map(compactToTaskRecord), [tasks]);
   const tests = useMemo(() => getUniqueTests(taskRecords), [taskRecords]);
@@ -202,6 +216,28 @@ export const NmtMathTrainer: React.FC<NmtMathTrainerProps> = ({
     }));
   }, []);
 
+  const handleSaveVariantAnswer = useCallback(
+    (testId: string, taskId: string, entry: SavedVariantTaskAnswer) => {
+      setVariantProgress((prev) => ({
+        ...prev,
+        [testId]: {
+          ...(prev[testId] ?? {}),
+          [taskId]: entry,
+        },
+      }));
+    },
+    []
+  );
+
+  const handleClearVariantProgress = useCallback((testId: string) => {
+    setVariantProgress((prev) => {
+      if (!prev[testId]) return prev;
+      const next = { ...prev };
+      delete next[testId];
+      return next;
+    });
+  }, []);
+
   const handleToggleTest = useCallback((testId: string, forceComplete?: boolean) => {
     setState((prev) => {
       const exists = prev.completedTestIds.includes(testId);
@@ -244,7 +280,7 @@ export const NmtMathTrainer: React.FC<NmtMathTrainerProps> = ({
   }, []);
 
   const jumpToVariant = useCallback((testId: string) => {
-    setDeepLink({ testId, qNum: 1, mode: 'variant', token: Date.now() });
+    setDeepLink({ testId, mode: 'variant', token: Date.now() });
     setTab('trainer');
   }, []);
 
@@ -425,7 +461,10 @@ export const NmtMathTrainer: React.FC<NmtMathTrainerProps> = ({
               greedyNextStep={greedyPlan.recommendedNext}
               assetBaseUrl={assetBaseUrl}
               deepLink={deepLink}
+              variantProgress={variantProgress}
               onRecordAttempt={handleRecordAttempt}
+              onSaveVariantAnswer={handleSaveVariantAnswer}
+              onClearVariantProgress={handleClearVariantProgress}
               onToggleTestComplete={handleToggleTest}
               onSaveSession={handleSaveSession}
               devMode={devMode}
@@ -448,6 +487,7 @@ export const NmtMathTrainer: React.FC<NmtMathTrainerProps> = ({
               completedTestIds={state.completedTestIds}
               digitizedTestIds={digitizedTestIds}
               greedyPlan={greedyPlan}
+              variantProgress={variantProgress}
               onToggleTest={(id) => handleToggleTest(id)}
               onOpenVariant={jumpToVariant}
               onExportJson={handleExportJson}

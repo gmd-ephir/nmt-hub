@@ -25,6 +25,7 @@ const DEFAULT_DEBOUNCE_MS = 300;
 const KEEPALIVE_MAX_BYTES = 60_000;
 const LEGACY_KEYS = [
   'math_state_v2',
+  'math_variant_progress_v1',
   'nmt_math_lab_progress_v1',
   'physics_templates_progress_v1',
   'physics_trainer_progress_v1',
@@ -688,6 +689,7 @@ export class StorageService implements NmtStorageAdapter {
   async resetProgressKeys(): Promise<void> {
     const progressKeys = [
       'math_state_v2',
+      'math_variant_progress_v1',
       'nmt_math_lab_progress_v1',
       'physics_templates_progress_v1',
       'physics_trainer_progress_v1',

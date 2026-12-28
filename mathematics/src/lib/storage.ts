@@ -1,6 +1,20 @@
 import { NmtPersistedState, NmtStorageAdapter } from '../data/archiveTypes';
 
 export const DEFAULT_STORAGE_PREFIX = 'nmt_math_';
+const VARIANT_PROGRESS_KEY = 'variant_progress_v1';
+
+export interface SavedVariantTaskAnswer {
+  kind: string;
+  userAns: unknown;
+  correct: boolean;
+  score: number;
+  maxScore: number;
+  detail?: string;
+  openText?: string;
+  at: number;
+}
+
+export type VariantProgressMap = Record<string, Record<string, SavedVariantTaskAnswer>>;
 
 export const EMPTY_PERSISTED_STATE: NmtPersistedState = {
   completedTestIds: [],
@@ -121,4 +135,61 @@ export async function clearNmtState(
 ): Promise<void> {
   const key = buildStorageKey(prefix, 'state_v2');
   await adapter.removeItem(key);
+}
+
+export function parseVariantProgress(raw: string | null): VariantProgressMap {
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const result: VariantProgressMap = {};
+    for (const [testId, taskMap] of Object.entries(parsed)) {
+      if (!testId || !taskMap || typeof taskMap !== 'object' || Array.isArray(taskMap)) continue;
+      const cleanTasks: Record<string, SavedVariantTaskAnswer> = {};
+      for (const [taskId, entry] of Object.entries(taskMap as Record<string, unknown>)) {
+        if (!taskId || !entry || typeof entry !== 'object') continue;
+        const e = entry as Partial<SavedVariantTaskAnswer>;
+        if (typeof e.correct !== 'boolean' || typeof e.score !== 'number' || typeof e.maxScore !== 'number') continue;
+        cleanTasks[taskId] = {
+          kind: typeof e.kind === 'string' ? e.kind : 'choice',
+          userAns: e.userAns,
+          correct: e.correct,
+          score: e.score,
+          maxScore: e.maxScore,
+          ...(typeof e.detail === 'string' ? { detail: e.detail } : {}),
+          ...(typeof e.openText === 'string' ? { openText: e.openText } : {}),
+          at: typeof e.at === 'number' && Number.isFinite(e.at) ? e.at : 0,
+        };
+      }
+      if (Object.keys(cleanTasks).length > 0) result[testId] = cleanTasks;
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+export async function loadVariantProgress(
+  adapter: NmtStorageAdapter,
+  prefix: string = DEFAULT_STORAGE_PREFIX
+): Promise<VariantProgressMap> {
+  const raw = await adapter.getItem(buildStorageKey(prefix, VARIANT_PROGRESS_KEY));
+  return parseVariantProgress(raw);
+}
+
+export async function saveVariantProgress(
+  adapter: NmtStorageAdapter,
+  progress: VariantProgressMap,
+  prefix: string = DEFAULT_STORAGE_PREFIX
+): Promise<void> {
+  await adapter.setItem(buildStorageKey(prefix, VARIANT_PROGRESS_KEY), JSON.stringify(progress));
+}
+
+export function findFirstUnsolvedTaskIndex<T extends { id: string }>(
+  tasks: T[],
+  savedMap?: Record<string, SavedVariantTaskAnswer>
+): number {
+  if (tasks.length === 0) return -1;
+  if (!savedMap) return 0;
+  return tasks.findIndex((t) => !savedMap[t.id]);
 }

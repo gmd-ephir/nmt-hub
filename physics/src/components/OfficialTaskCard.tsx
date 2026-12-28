@@ -19,8 +19,8 @@ import { distillOfficialExplanation } from '../lib/distillExplanation';
 import { PROCESS_NOTES } from '../data/processNotes';
 import type {
   ArchiveTask,
-  ArchiveTaskKind,
   ExamTest,
+  OfficialSavedAnswer,
   PhysicsTemplate,
   TrainerTask,
 } from '../types/physics';
@@ -29,14 +29,7 @@ import { MathText } from './MathText';
 
 const OPTION_LETTERS_UK = ['А', 'Б', 'В', 'Г', 'Д'] as const;
 
-export interface OfficialSavedAnswer {
-  kind: ArchiveTaskKind;
-  choice?: number;
-  match?: Record<string, string>;
-  num?: string;
-  multi?: string[];
-  correct: boolean;
-}
+export type { OfficialSavedAnswer } from '../types/physics';
 
 interface OfficialTaskCardProps {
   task: ArchiveTask;
