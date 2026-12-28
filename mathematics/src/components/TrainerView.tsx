@@ -16,6 +16,7 @@ import {
   Filter,
   Info,
   Bug,
+  AlertTriangle,
 } from 'lucide-react';
 import {
   CompactTask,
@@ -1290,7 +1291,41 @@ export const TrainerView: React.FC<TrainerViewProps> = ({
               )}
 
               {currentTask.kind === 'open' && (
-                <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+                <div className="space-y-3">
+                  <div
+                    role="alert"
+                    className="flex flex-col gap-2.5 rounded-xl border border-red-300 bg-red-50 px-3.5 py-3 text-xs text-red-950 sm:flex-row sm:items-start sm:justify-between sm:text-sm"
+                  >
+                    <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                      <div className="space-y-1">
+                        <div className="font-bold text-red-900">
+                          Завдання з відкритою відповіддю — можна пропустити
+                        </div>
+                        <p className="leading-relaxed text-red-800">
+                          Це відкрите запитання зі старішого формату тесту — воно{' '}
+                          <strong className="font-semibold text-red-950">
+                            не оцінюється в поточному форматі НМТ
+                          </strong>
+                          . Можеш сміливо пропустити його або потренуватися розв’язувати для себе.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (currentIdx < queue.length - 1) {
+                          setCurrentIdx((i) => Math.min(queue.length - 1, i + 1));
+                        } else {
+                          handleFinishSession();
+                        }
+                      }}
+                      className="self-start shrink-0 rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-800 transition hover:bg-red-100 cursor-pointer"
+                    >
+                      {currentIdx < queue.length - 1 ? 'Пропустити' : 'Завершити'}
+                    </button>
+                  </div>
+                  <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
                   <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
                     Чернетка розв’язання (необов’язково) — завдання з розгорнутою відповіддю (макс.{' '}
                     {getTaskMaxScore(currentTask)} б.):
@@ -1342,6 +1377,7 @@ export const TrainerView: React.FC<TrainerViewProps> = ({
                       </div>
                     </div>
                   )}
+                  </div>
                 </div>
               )}
 

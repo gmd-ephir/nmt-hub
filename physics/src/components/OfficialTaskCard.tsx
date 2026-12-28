@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   BookOpen,
@@ -525,6 +526,37 @@ export function OfficialTaskCard({
             </button>
           )}
         </form>
+      )}
+
+      {/* OPEN / INFO (open-ended ZNO tasks not scored in NMT) */}
+      {task.kind === 'info' && (
+        <div
+          role="alert"
+          className="flex flex-col gap-2.5 rounded-xl border border-red-300 bg-red-50 px-3.5 py-3 text-xs text-red-950 sm:flex-row sm:items-start sm:justify-between sm:text-sm"
+        >
+          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+            <div className="space-y-1">
+              <div className="font-bold text-red-900">
+                Завдання з відкритою відповіддю — можна пропустити
+              </div>
+              <p className="leading-relaxed text-red-800">
+                Це відкрите запитання зі старішого формату тесту — воно{' '}
+                <strong className="font-semibold text-red-950">
+                  не оцінюється в поточному форматі НМТ
+                </strong>
+                . Можеш сміливо пропустити його або переглянути розбір нижче для практики.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onNext}
+            className="self-start shrink-0 rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-800 hover:bg-red-100 transition-colors cursor-pointer"
+          >
+            Пропустити
+          </button>
+        </div>
       )}
 
       {/* Pre-answer Actions */}
