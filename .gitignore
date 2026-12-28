@@ -9,3 +9,4 @@ coverage/
 *.patchdata/
 *.db
 *.db-*
+*.patch
