@@ -1,3 +1,7 @@
+/**
+ * Ініціалізує Telegram WebApp SDK (якщо застосунок відкрито всередині Telegram).
+ * Повертає `true`, коли `window.Telegram.WebApp` доступний.
+ */
 export function initTelegramWebApp(): boolean {
   if (typeof window === 'undefined') return false;
   const tg = (

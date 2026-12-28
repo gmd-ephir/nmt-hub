@@ -34,9 +34,10 @@ After finishing a task or before passing context to another model:
 Respect all constraints documented in `memory-bank/systemPatterns.md`:
 
 - **Isomorphism of modules** — Do not modify the internal interfaces, types, data calculations, or business logic of the `mathematics` (`/mathematics`) or `physics` (`/physics`) modules. Integration happens only through their public entry points (`NmtMathTrainer`, `NmtPhysicsModule`) and the `NmtStorageAdapter` contract.
-- **Strategy pattern for storage** — Any persistence implementation must follow the Strategy pattern (`'local'` vs `'telegram'`). Do not bypass the adapter or store data directly in `localStorage` / `Telegram.WebApp.CloudStorage` without going through the defined interface.
-- **4 KB per key limit** — All values stored in `Telegram.WebApp.CloudStorage` must be ≤ 4096 bytes. Larger values must be sharded across multiple keys (e.g., `nmt_math_state_v2`, `nmt_math_progress_v1`).
-- **1024‑key limit** — The total number of keys in Telegram CloudStorage must not exceed 1024. Progress should be split across dedicated keys rather than storing a monolithic JSON object.
+- **Strategy pattern for storage** — Any persistence implementation must go through `src/services/storageService.ts` (`'api'` SQLite backend as default in Telegram TMA, `'local'` SSR-safe fallback, legacy `'telegram'` for chunk-aware migration). Do not bypass the adapter or store data directly in `localStorage` / `CloudStorage` / SQLite from UI code.
+- **Auth & namespace isolation** — Every `/api/storage*` request validates `Telegram.WebApp.initData` (HMAC-SHA256) server-side in `server.ts`; rows are scoped by `(user_id, namespace, key)` where `namespace ∈ {'math', 'physics', 'shared'}`.
+- **Legacy CloudStorage limits** — The 4 KB/value and 1024-key limits apply only to legacy `Telegram.WebApp.CloudStorage` reads/writes; SQLite API allows values up to 2 MB (UTF-8) per key.
+- **Developer onboarding docs** — Keep `README.md` and `docs/DEVELOPER_GUIDE.md` in sync when changing env vars, DB schema, API routes, or npm scripts.
 
 ### 4. Typical workflow
 

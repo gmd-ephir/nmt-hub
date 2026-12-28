@@ -14,10 +14,11 @@
 - **Стилі**: Tailwind CSS v4 + шрифти `Plus Jakarta Sans`, `Manrope`, `Inter`, `JetBrains Mono`.
 - **Формули**: KaTeX (`katex` + `@types/katex`).
 - **Іконки**: Lucide React (`lucide-react`).
-- **Середовище TMA**: Telegram WebApp SDK (`https://telegram.org/js/telegram-web-app.js`), підтримка `Telegram.WebApp.CloudStorage`, `BackButton`, адаптації теми.
+- **Бекенд і БД**: Node.js + Express 5 (`server.ts`), SQLite (`better-sqlite3`, WAL), криптографічна перевірка `Telegram.WebApp.initData` через `@telegram-apps/init-data-node`.
+- **Середовище TMA**: Telegram WebApp SDK (`https://telegram.org/js/telegram-web-app.js`), підтримка `BackButton`, адаптації теми та одноразової міграції з legacy `CloudStorage`.
 
 ## 3. Ключові вимоги користувача
 - Робота як у звичайному сучасному браузері, так і у форматі Telegram Mini App.
-- Можливість збереження прогресу у хмарі Telegram CloudStorage з автоматичним fallback на `localStorage`.
+- Надійне серверне збереження прогресу в SQLite із прив'язкою до `user_id` та `namespace`, одноразова міграція з `CloudStorage` і автоматичний fallback на `localStorage` поза Telegram.
 - Єдиний візуальний стиль, відсутність дубльованих навігаційних елементів.
 - Збереження повної автономності та цілісності предметних модулів.
