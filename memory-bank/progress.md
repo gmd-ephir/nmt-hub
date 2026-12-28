@@ -18,17 +18,7 @@
 - **Gen-Z Intro Tab & Progress-Based Auto-Redirect (2026-12-28)** — додано вкладку «Старт» (`IntroView.tsx`), утиліту визначення активності `introGate.ts` (+ unit-тести `introGate.test.ts`) та умовний редірект на предмет при повторному вході в `src/App.tsx`.
 
 ## 🔄 In Progress
-
-1. **Implement `src/services/storageService.ts`** (Strategy pattern `'local'` vs `'telegram'`).
-   - Full `NmtStorageAdapter` wrappers.
-   - `getStorageMode()`, `setStorageMode()`, `isTelegramAvailable()`.
-   - Promise wrappers for `Telegram.WebApp.CloudStorage` with 4 KB value limit.
-   - Auto fallback on Telegram unavailable → `'local'`.
-   - Console logs for init & mode changes.
-2. **Integrate Telegram WebApp SDK** in `index.html` — script tag added, initialise `WebApp.ready()` / `WebApp.expand()` in `main.tsx`, theme adaptation.
-3. **Create `.clinerules`** — per‑model session rules (read memory‑bank, update activeContext/progress, never violate systemPatterns).
-4. **Enforce 4 KB CloudStorage key limits** — shard progress across keys (`nmt_math_state_v2`, `nmt_math_progress_v1`, `nmt_phy_progress_v1`, `nmt_phy_trainer_v1`).
-5. **Update `src/App.tsx`** to consume `storageService` instead of raw adapters.
+TODO
 
 ## ⏳ Next Steps
 
