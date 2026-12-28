@@ -32,7 +32,7 @@ export const AuditView: React.FC<AuditViewProps> = ({ audit, onPracticeSection }
           </div>
         </div>
         <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4">
-          <div className="text-xs text-amber-800">«Білі плями»</div>
+          <div className="text-xs text-amber-800">Прогалини (ризик втрати балів)</div>
           <div className="mt-1 text-2xl font-bold text-amber-900 tabular-nums">
             {audit.gapSubtopics}
           </div>
@@ -47,7 +47,7 @@ export const AuditView: React.FC<AuditViewProps> = ({ audit, onPracticeSection }
                 : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
             }`}
           >
-            {onlyGaps ? 'Показати всі теми' : 'Лише з «білими плямами»'}
+            {onlyGaps ? 'Показати всі теми' : 'Лише теми з прогалинами'}
           </button>
         </div>
       </div>
@@ -107,7 +107,7 @@ export const AuditView: React.FC<AuditViewProps> = ({ audit, onPracticeSection }
                           isGap ? 'bg-amber-200/70 text-amber-950' : 'bg-white text-slate-600 border border-slate-200'
                         }`}
                       >
-                        {isGap ? 'Біла пляма' : `${sub.taskCount} завд. · ${sub.templateCount} шабл.`}
+                        {isGap ? 'Прогалина' : `${sub.taskCount} завд. · ${sub.templateCount} схем`}
                       </span>
                     </li>
                   );

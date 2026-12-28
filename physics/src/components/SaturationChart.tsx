@@ -77,12 +77,12 @@ export function SaturationChart({
       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
         <div>
           <h2 className="font-display text-[17px] font-bold tracking-tight text-slate-900">
-            Прогноз насичення шаблонами
+            Динаміка прогресу: як швидко росте твій результат
           </h2>
           <p className="text-[13px] text-slate-500 mt-0.5">
             {active.alreadySaturated
-              ? 'Усі унікальні шаблони вже покриті — кожен наступний тест додає 0 нових.'
-              : `За жадібним алгоритмом приріст нових шаблонів впаде до 0 після ${active.testsToSaturation} ${active.testsToSaturation % 10 === 1 && active.testsToSaturation % 100 !== 11 ? 'тесту' : 'тестів'}.`}
+              ? 'Ти вже бачив усі типові схеми задач із фізики — час закріплювати швидкість.'
+              : `За маршрутом найлегших балів ти пройдеш усі типові схеми задач за ${active.testsToSaturation} ${active.testsToSaturation % 10 === 1 && active.testsToSaturation % 100 !== 11 ? 'тест' : 'тестів'}.`}
           </p>
         </div>
 

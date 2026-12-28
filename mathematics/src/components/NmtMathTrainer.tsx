@@ -65,6 +65,12 @@ export interface NmtMathTrainerProps {
   onTabChange?: (tab: NmtTabId) => void;
   /** Compact header mode when embedded inside parent portal */
   embedded?: boolean;
+  /** Optional Dev Mode hooks injected by host hub */
+  devMode?: {
+    enabled: boolean;
+    highlightAnswers: boolean;
+    onReportBug?: (taskId: string, label?: string) => void;
+  };
 }
 
 const NAV_TABS: Array<{ id: NmtTabId; label: string; icon: React.ReactNode }> = [
@@ -87,6 +93,7 @@ export const NmtMathTrainer: React.FC<NmtMathTrainerProps> = ({
   activeTab: controlledTab,
   onTabChange,
   embedded = false,
+  devMode,
 }) => {
   const adapter = useMemo(
     () =>
@@ -381,26 +388,26 @@ export const NmtMathTrainer: React.FC<NmtMathTrainerProps> = ({
         {embedded && (
           <div className="mb-5 sm:mb-6">
             <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-              {tab === 'trainer' && 'Тренажер ЗНО/НМТ (2007–2026)'}
-              {tab === 'templates' && 'База унікальних математичних шаблонів'}
-              {tab === 'tracker' && 'Трекер тестів НМТ і ЗНО (2007–2026)'}
-              {tab === 'audit' && 'Аудит офіційної програми НМТ'}
-              {tab === 'trends' && 'Тренди та аналітика років (2007–2026)'}
-              {tab === 'forecast' && 'Прогноз варіанта НМТ'}
+              {tab === 'trainer' && 'Тренажер реальних тестів НМТ і ЗНО'}
+              {tab === 'templates' && 'Готові алгоритми та схеми для типових задач'}
+              {tab === 'tracker' && 'Персональний маршрут найлегших балів'}
+              {tab === 'audit' && 'Пошук прогалин, на яких втрачаються бали'}
+              {tab === 'trends' && 'Динаміка прогресу та теми минулих років'}
+              {tab === 'forecast' && 'Реальний прогноз завдань на іспиті'}
             </h1>
             <p className="text-[13.5px] text-slate-500 mt-1">
               {tab === 'trainer' &&
-                `${tests.length} офіційних тестів (${trends.minYear}–${trends.maxYear}) · ${tasks.length} задач · greedy-підбір наступного варіанта.`}
+                `${tests.length} офіційних тестів (${trends.minYear}–${trends.maxYear}) · першим відкривається тест, який додасть найбільше нових балів.`}
               {tab === 'templates' &&
-                `${catalog.length} унікальних шаблонів із прикладами завдань та статистикою спроб.`}
+                `${catalog.length} готових схем розв’язання з прикладами й короткими підказками.`}
               {tab === 'tracker' &&
-                'Відмічайте пройдені тести — алгоритм миттєво перерахує оптимальний наступний крок.'}
+                'Відмічай пройдені тести — система одразу підкаже наступний варіант, щоб підняти бал із мінімумом витраченого часу.'}
               {tab === 'audit' &&
-                'Зіставлення усіх підтем офіційної програми ЗНО/НМТ із реальними задачами 2007–2026 років.'}
+                'Перевіряй усі теми програми НМТ: одразу видно, що ти вже вмієш, а де можна швидко добрати бали.'}
               {tab === 'trends' &&
-                'Динамічна аналітика частотності шаблонів, розділів та структури тестів за роками.'}
+                'Що реально виносять на іспит щороку та які типи задач повертаються з минулих років.'}
               {tab === 'forecast' &&
-                'Змодельований варіант НМТ на основі історичної ваги тем та шаблонів.'}
+                'Імовірний варіант на сьогодні, щоб перевірити себе без несподіванок на реальному тесті.'}
             </p>
           </div>
         )}
@@ -421,6 +428,7 @@ export const NmtMathTrainer: React.FC<NmtMathTrainerProps> = ({
               onRecordAttempt={handleRecordAttempt}
               onToggleTestComplete={handleToggleTest}
               onSaveSession={handleSaveSession}
+              devMode={devMode}
             />
           )}
 

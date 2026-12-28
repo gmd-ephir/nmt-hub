@@ -85,7 +85,7 @@ export const TrackerView: React.FC<TrackerViewProps> = ({
             <div className="space-y-1">
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-blue-800">
                 <Sparkles className="h-3.5 w-3.5" />
-                Greedy-рекомендація наступного тесту
+                Маршрут найлегших балів: твій наступний тест
               </div>
               {greedyPlan.recommendedNext ? (
                 <>
@@ -93,14 +93,14 @@ export const TrackerView: React.FC<TrackerViewProps> = ({
                     {greedyPlan.recommendedNext.testLabel}
                   </h2>
                   <p className="text-xs text-slate-700 sm:text-sm">
-                    Дасть <strong className="text-blue-800">+{greedyPlan.recommendedNext.newCount}</strong>{' '}
-                    нових шаблонів ({greedyPlan.learnedCount} → {greedyPlan.recommendedNext.cumulativeLearned}{' '}
+                    Закриє <strong className="text-blue-800">+{greedyPlan.recommendedNext.newCount}</strong>{' '}
+                    нових типів задач за один тест ({greedyPlan.learnedCount} → {greedyPlan.recommendedNext.cumulativeLearned}{' '}
                     із {greedyPlan.totalUniqueTemplates}, {greedyPlan.recommendedNext.cumulativePct}%).
                   </p>
                 </>
               ) : (
                 <h2 className="text-lg font-bold text-emerald-800">
-                  Усі {greedyPlan.totalUniqueTemplates} шаблонів бази вже покрито!
+                  Ти вже розібрав усі {greedyPlan.totalUniqueTemplates} типів задач!
                 </h2>
               )}
             </div>
@@ -121,19 +121,19 @@ export const TrackerView: React.FC<TrackerViewProps> = ({
 
         <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
           <div className="flex items-center justify-between text-xs text-slate-600">
-            <span>Прогрес тестів</span>
+            <span>Пройдено тестів</span>
             <span className="font-bold text-slate-900 tabular-nums">
               {completedTestIds.length} / {tests.length}
             </span>
           </div>
           <div className="flex items-center justify-between text-xs text-slate-600">
-            <span>Покриття шаблонів</span>
+            <span>Освоєно типів задач</span>
             <span className="font-bold text-emerald-700 tabular-nums">
               {greedyPlan.learnedCount} / {greedyPlan.totalUniqueTemplates}
             </span>
           </div>
           <div className="flex items-center justify-between text-xs text-slate-600">
-            <span>До насичення (100%)</span>
+            <span>Залишилось до 100%</span>
             <span className="font-bold text-blue-700 tabular-nums">
               {greedyPlan.stepsToSaturation} тест.
             </span>
@@ -166,7 +166,7 @@ export const TrackerView: React.FC<TrackerViewProps> = ({
         <div className="mb-2 flex items-center gap-2">
           <TrendingUp className="h-4 w-4 text-blue-700" />
           <h3 className="text-sm font-bold text-slate-900">
-            Крива насичення (за жадібним алгоритмом)
+            Динаміка прогресу: як швидко ти закриєш усі типові задачі
           </h3>
         </div>
         <div className="thin-scroll overflow-x-auto">

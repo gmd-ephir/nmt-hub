@@ -68,7 +68,7 @@ export function OverviewView({
       {/* 4 separate KPI cards (matches Mathematics AuditView / TrendsView) */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="text-xs text-slate-500">Покрито шаблонів</div>
+          <div className="text-xs text-slate-500">Опановано схем задач</div>
           <div className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">
             {coveredCount}/{totalTemplates}
           </div>
@@ -77,14 +77,14 @@ export function OverviewView({
           </div>
         </div>
         <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-4">
-          <div className="text-xs text-blue-800">До насичення</div>
+          <div className="text-xs text-blue-800">Залишилось до 100%</div>
           <div className="mt-1 text-2xl font-bold text-blue-900 tabular-nums">
             {forecast.alreadySaturated ? 0 : forecast.testsToSaturation}{' '}
             {pluralTests(forecast.alreadySaturated ? 0 : forecast.testsToSaturation)}
           </div>
           <div className="mt-0.5 text-[11px] text-slate-600 tabular-nums">
             {forecast.alreadySaturated
-              ? 'Насичення досягнуто'
+              ? 'Усі типові схеми пройдено'
               : `З нуля: ${fullForecast.testsToSaturation} ${pluralTests(fullForecast.testsToSaturation)}`}
           </div>
         </div>
@@ -102,12 +102,12 @@ export function OverviewView({
           onClick={() => onGoToTab('program')}
           className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-left transition hover:border-amber-400 cursor-pointer"
         >
-          <div className="text-xs text-amber-800">«Білі плями» · містки</div>
+          <div className="text-xs text-amber-800">Прогалини · ключові прийоми</div>
           <div className="mt-1 text-2xl font-bold text-amber-900 tabular-nums">
             {blindSpotCount} / {trickTotalCount}
           </div>
           <div className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-amber-900">
-            з {totalTopicsCount} підтем · відкрити аудит
+            з {totalTopicsCount} тем · знайти прогалини
             <ArrowRight className="h-3 w-3" />
           </div>
         </button>
@@ -122,14 +122,14 @@ export function OverviewView({
                 <div className="space-y-1">
                   <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-blue-800">
                     <Sparkles className="h-3.5 w-3.5" />
-                    Greedy-рекомендація наступного тесту
+                    Персональний маршрут найлегших балів
                   </div>
                   <h2 className="text-lg font-bold text-slate-900">
                     {recommendation.test.title}
                   </h2>
                   <p className="text-xs text-slate-700 sm:text-sm">
-                    Дасть <strong className="text-blue-800">+{recommendation.newCount}</strong>{' '}
-                    нових шаблонів (покриття після: <strong>{recommendation.projectedCoveragePct}%</strong>, у тесті {recommendation.test.totalQuestions} завд.).
+                    Закриє <strong className="text-blue-800">+{recommendation.newCount}</strong>{' '}
+                    нових схем розв’язання за раз (готовність зросте до <strong>{recommendation.projectedCoveragePct}%</strong>).
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">

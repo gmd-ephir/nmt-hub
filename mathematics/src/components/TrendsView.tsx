@@ -18,10 +18,10 @@ export const TrendsView: React.FC<TrendsViewProps> = ({ trends, onPracticeTempla
       <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-bold text-slate-900">
-            Тренди та аналітика років ({trends.minYear}–{trends.maxYear})
+            Динаміка тем по роках ({trends.minYear}–{trends.maxYear})
           </h2>
           <p className="text-xs text-slate-600">
-            Обчислено динамічно на базі {trends.totalTasks} задач із {trends.totalTests} тестів ({trends.modernNmtTestsCount} сучасних варіантів НМТ-22).
+            Аналіз {trends.totalTasks} реальних задач: бачиш, які теми стабільно дають бали, а які повертаються з минулих років.
           </p>
         </div>
         <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 tabular-nums">
@@ -34,7 +34,7 @@ export const TrendsView: React.FC<TrendsViewProps> = ({ trends, onPracticeTempla
         <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4 space-y-2">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-900">
             <Clock className="h-4 w-4 text-amber-700" />
-            Найдовша «сплячка» (камбек)
+            Повернулась після довгої паузи
           </div>
           <div className="text-2xl font-bold text-slate-900 tabular-nums">
             {trends.longestDormancy.gapYears} років паузи
@@ -50,7 +50,7 @@ export const TrendsView: React.FC<TrendsViewProps> = ({ trends, onPracticeTempla
         <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-4 space-y-2">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-blue-900">
             <Theater className="h-4 w-4 text-blue-700" />
-            Король маскування
+            Одна схема — десятки сюжетів
           </div>
           <div className="text-2xl font-bold text-slate-900 tabular-nums">
             {trends.maskingKing.uniqueDecorationsCount} декорацій
@@ -66,7 +66,7 @@ export const TrendsView: React.FC<TrendsViewProps> = ({ trends, onPracticeTempla
         <div className="rounded-xl border border-violet-200 bg-violet-50/50 p-4 space-y-2">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-violet-900">
             <Ghost className="h-4 w-4 text-violet-700" />
-            «Архівні примари» ({trends.ghostStats.recentYearsLabel})
+            Задачі з архіву, що повертаються ({trends.ghostStats.recentYearsLabel})
           </div>
           <div className="text-2xl font-bold text-slate-900 tabular-nums">
             {trends.ghostStats.avgGhostsPerTest} / тест

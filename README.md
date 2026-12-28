@@ -30,6 +30,8 @@ npm run dev
 | `SQLITE_DB_PATH` | `./data/nmt-hub.db` | Шлях до файлу SQLite (батьківська папка створюється автоматично). |
 | `PORT` | `3000` | Порт HTTP-сервера Express. |
 | `INIT_DATA_EXPIRES_IN_SEC` | `86400` | Максимальний «вік» підписаного `initData` у секундах. |
+| `DEV_TELEGRAM_USER_ID` | *(порожньо)* | Telegram `user_id` розробника для доступу до `/api/dev/*`. |
+| `VITE_DEV_TELEGRAM_USER_ID` | *(порожньо)* | Telegram `user_id` розробника для розблокування прихованої Dev-панелі в UI. |
 
 ## Команди
 

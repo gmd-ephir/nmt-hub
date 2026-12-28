@@ -15,6 +15,7 @@ import {
   Layers,
   Filter,
   Info,
+  Bug,
 } from 'lucide-react';
 import {
   CompactTask,
@@ -71,6 +72,11 @@ interface TrainerViewProps {
     nmtScore200?: number;
     totalTasks: number;
   }) => void;
+  devMode?: {
+    enabled: boolean;
+    highlightAnswers: boolean;
+    onReportBug?: (taskId: string, label?: string) => void;
+  };
 }
 
 interface DraftState {
@@ -86,9 +92,9 @@ interface DraftState {
 
 const MODE_TABS: Array<{ id: TrainerMode; label: string; icon: React.ReactNode }> = [
   { id: 'variant', label: 'Варіант НМТ/ЗНО', icon: <FileText className="h-3.5 w-3.5" /> },
-  { id: 'smart', label: 'Розумний підбір', icon: <Sparkles className="h-3.5 w-3.5" /> },
+  { id: 'smart', label: 'Під твої прогалини', icon: <Sparkles className="h-3.5 w-3.5" /> },
   { id: 'diagrams', label: 'З малюнками', icon: <ImageIcon className="h-3.5 w-3.5" /> },
-  { id: 'targeted', label: 'Прогалини', icon: <Target className="h-3.5 w-3.5" /> },
+  { id: 'targeted', label: 'За темою', icon: <Target className="h-3.5 w-3.5" /> },
 ];
 
 export const TrainerView: React.FC<TrainerViewProps> = ({
@@ -104,6 +110,7 @@ export const TrainerView: React.FC<TrainerViewProps> = ({
   onRecordAttempt,
   onToggleTestComplete,
   onSaveSession,
+  devMode,
 }) => {
   const defaultGreedyTestId = recommendedTestId ?? greedyNextStep?.testId ?? tests[0]?.testId ?? '';
   const [mode, setMode] = useState<TrainerMode>('variant');
@@ -552,7 +559,7 @@ export const TrainerView: React.FC<TrainerViewProps> = ({
                     {interactiveTests.map((t) => (
                       <option key={t.testId} value={t.testId}>
                         {t.testLabel} · {t.fullCount} завд.
-                        {greedyNextStep?.testId === t.testId ? ' ★ greedy' : ''}
+                        {greedyNextStep?.testId === t.testId ? ' ★ +найбільше балів' : ''}
                         {completedTestIds.includes(t.testId) ? ' ✓' : ''}
                       </option>
                     ))}
@@ -578,15 +585,15 @@ export const TrainerView: React.FC<TrainerViewProps> = ({
                     <span className="leading-snug">
                       {selectedTestId === greedyNextStep.testId ? (
                         <>
-                          Зараз відкрито оптимальний варіант за <strong>greedy-алгоритмом</strong>:{' '}
-                          <strong>+{greedyNextStep.newCount}</strong> нових шаблонів (покриття стане{' '}
+                          Це твій найвигідніший тест зараз: додасть{' '}
+                          <strong>+{greedyNextStep.newCount}</strong> нових типів задач (готовність стане{' '}
                           <strong>{greedyNextStep.cumulativePct}%</strong>).
                         </>
                       ) : (
                         <>
-                          Рекомендований greedy-алгоритмом крок:{' '}
+                          Наступний крок за маршрутом найлегших балів:{' '}
                           <strong>{greedyNextStep.testLabel}</strong> (+{greedyNextStep.newCount} нових
-                          шаблонів → {greedyNextStep.cumulativePct}%).
+                          схем → {greedyNextStep.cumulativePct}%).
                         </>
                       )}
                     </span>
@@ -597,7 +604,7 @@ export const TrainerView: React.FC<TrainerViewProps> = ({
                       onClick={() => handleVariantChange(greedyNextStep.testId)}
                       className="shrink-0 rounded-md bg-blue-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-blue-800 cursor-pointer"
                     >
-                      Відкрити за greedy
+                      Відкрити цей тест
                     </button>
                   )}
                 </div>
@@ -820,20 +827,50 @@ export const TrainerView: React.FC<TrainerViewProps> = ({
                   )}
                 </div>
                 <div className="text-xs text-slate-500">
-                  Шаблон: <span className="font-semibold text-slate-800">{currentTask.tpl}</span>
+                  Схема розв’язання: <span className="font-semibold text-slate-800">{currentTask.tpl}</span>
                   {' · '}
-                  Декорація: <span className="text-slate-700">{currentTask.dec}</span>
+                  Сюжет: <span className="text-slate-700">{currentTask.dec}</span>
                 </div>
+                {devMode?.enabled && (
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-700">
+                      ID: {currentTask.id}
+                    </span>
+                    {devMode.highlightAnswers && (
+                      <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-semibold text-emerald-900">
+                        DEV відп.:{' '}
+                        {currentTask.ans ??
+                          currentTask.matchAns?.join('-') ??
+                          currentTask.numAns ??
+                          currentTask.multiAns?.join('; ') ??
+                          currentTask.openAns ??
+                          '—'}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
 
-              <button
-                type="button"
-                onClick={() => setHintOpen(true)}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 transition hover:bg-blue-100 cursor-pointer"
-              >
-                <BookOpen className="h-3.5 w-3.5" />
-                Підказка: теорія шаблону
-              </button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {devMode?.enabled && devMode.onReportBug && (
+                  <button
+                    type="button"
+                    onClick={() => devMode.onReportBug?.(currentTask.id, `${currentTask.testLabel} №${currentTask.qNum}`)}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 cursor-pointer"
+                  >
+                    <Bug className="h-3.5 w-3.5" />
+                    Позначити баг у задачі
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setHintOpen(true)}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 transition hover:bg-blue-100 cursor-pointer"
+                >
+                  <BookOpen className="h-3.5 w-3.5" />
+                  Підказка: як розв’язувати
+                </button>
+              </div>
             </div>
 
             {fallbackNotice && (
@@ -886,6 +923,8 @@ export const TrainerView: React.FC<TrainerViewProps> = ({
                       if (isCorrectOpt) cls = 'border-emerald-600 bg-emerald-600 text-white';
                       else if (isWrongPicked) cls = 'border-red-600 bg-red-600 text-white';
                       else if (isPicked) cls = 'border-blue-700 bg-blue-700 text-white';
+                      else if (devMode?.enabled && devMode.highlightAnswers && currentTask.ans === letter)
+                        cls = 'border-emerald-500 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-400/60';
 
                       return (
                         <button
@@ -913,6 +952,8 @@ export const TrainerView: React.FC<TrainerViewProps> = ({
                     if (isCorrectOpt) cls = 'border-emerald-500 bg-emerald-50 text-emerald-950';
                     else if (isWrongPicked) cls = 'border-red-400 bg-red-50 text-red-950';
                     else if (isPicked) cls = 'border-blue-700 bg-blue-50 ring-1 ring-blue-700';
+                    else if (devMode?.enabled && devMode.highlightAnswers && currentTask.ans === letter)
+                      cls = 'border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-400/60';
 
                     const optImg = currentTask.optImgs?.[idx];
                     const optLabel = currentTask.opts?.[idx] ?? '';
@@ -1053,6 +1094,8 @@ export const TrainerView: React.FC<TrainerViewProps> = ({
                                 if (isCorrectCell) btnCls = 'border-emerald-600 bg-emerald-600 text-white';
                                 else if (isWrongSel) btnCls = 'border-red-500 bg-red-500 text-white';
                                 else if (isSel) btnCls = 'border-blue-700 bg-blue-700 text-white';
+                                else if (devMode?.enabled && devMode.highlightAnswers && expectedCol === colKey)
+                                  btnCls = 'border-emerald-500 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-400/60';
 
                                 return (
                                   <td key={colKey} className="p-1 text-center">

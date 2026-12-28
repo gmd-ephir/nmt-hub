@@ -23,14 +23,14 @@ export const ForecastView: React.FC<ForecastViewProps> = ({
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-blue-800">
               <Sparkles className="h-3.5 w-3.5" />
-              Симулятор імовірного варіанту НМТ-{variant.targetYear}
+              Реальний прогноз завдань НМТ-{variant.targetYear}
             </div>
             <h2 className="text-lg font-bold text-slate-900">
-              Прогноз 22 позицій на базі історичних трендів (до {model.baseMaxYear} р.)
+              22 найімовірніші задачі за статистикою тестів до {model.baseMaxYear} р.
             </h2>
             <p className="text-xs text-slate-700">
-              У згенерованому варіанті: <strong>{variant.coreCount}</strong> завдань зі стабільного ядра та{' '}
-              <strong>{variant.comebackCount}</strong> кандидатів на архівний камбек (пауза ≥4 р.).
+              У варіанті: <strong>{variant.coreCount}</strong> завдань, що трапляються майже щороку, та{' '}
+              <strong>{variant.comebackCount}</strong> задач, які можуть повернутися після паузи ≥4 р.
             </p>
           </div>
 

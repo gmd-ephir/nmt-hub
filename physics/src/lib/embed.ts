@@ -63,6 +63,12 @@ export interface NmtPhysicsModuleProps {
   hideStandaloneExport?: boolean;
   /** Додатковий CSS-клас кореневого контейнера */
   className?: string;
+  /** Опціональна конфігурація Dev Mode із батьківського хабу */
+  devMode?: {
+    enabled: boolean;
+    highlightAnswers: boolean;
+    onReportBug?: (taskId: string, label?: string) => void;
+  };
 }
 
 /**

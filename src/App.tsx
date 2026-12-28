@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Atom, Calculator, GraduationCap } from 'lucide-react';
 import {
   NmtMathTrainer,
@@ -11,26 +11,34 @@ import {
   type NmtPhysicsTab,
 } from '../physics/src';
 import { storageService } from './services/storageService';
+import { DevModePanel } from './components/DevModePanel';
+import {
+  DEV_ROLE_KEY,
+  isDevUserAuthorized,
+  submitDevBugReport,
+  type UserRole,
+} from './dev/devMode';
 
 type SubjectTab = 'math' | 'physics';
 const ACTIVE_TAB_KEY = 'active_subject_v1';
+const APP_VERSION = 'v1.0.0';
 
 const MATH_TABS: { id: NmtTabId; label: string }[] = [
   { id: 'trainer', label: 'Тренажер' },
-  { id: 'templates', label: 'Шаблони' },
-  { id: 'tracker', label: 'Трекер' },
-  { id: 'audit', label: 'Аудит' },
-  { id: 'trends', label: 'Тренди' },
-  { id: 'forecast', label: 'Прогноз' },
+  { id: 'templates', label: 'Схеми задач' },
+  { id: 'tracker', label: 'Мій план' },
+  { id: 'audit', label: 'Прогалини' },
+  { id: 'trends', label: 'Динаміка' },
+  { id: 'forecast', label: 'Прогноз балу' },
 ];
 
 const PHYSICS_TABS: { id: NmtPhysicsTab; label: string }[] = [
   { id: 'trainer', label: 'Тренажер' },
-  { id: 'templates', label: 'Шаблони' },
-  { id: 'tracker', label: 'Трекер' },
-  { id: 'program', label: 'Аудит' },
-  { id: 'trends', label: 'Тренди' },
-  { id: 'overview', label: 'Огляд' },
+  { id: 'templates', label: 'Схеми задач' },
+  { id: 'tracker', label: 'Мій план' },
+  { id: 'program', label: 'Прогалини' },
+  { id: 'trends', label: 'Динаміка' },
+  { id: 'overview', label: 'Прогноз балу' },
 ];
 
 function getInitialSubject(): SubjectTab {
@@ -46,6 +54,14 @@ export default function App() {
   const [physicsTab, setPhysicsTab] = useState<NmtPhysicsTab>('trainer');
   const [mathStats, setMathStats] = useState({ completed: 0, attempts: 0 });
   const [physStats, setPhysStats] = useState({ completed: 0, total: 45, accuracy: 0 });
+  const [devUnlocked, setDevUnlocked] = useState(false);
+  const [devPanelOpen, setDevPanelOpen] = useState(false);
+  const [devHighlight, setDevHighlight] = useState(false);
+  const [devRole, setDevRole] = useState<UserRole>('standard');
+  const [moduleResetKey, setModuleResetKey] = useState(0);
+  const [bugPrompt, setBugPrompt] = useState<{ subject: SubjectTab; taskId: string; label?: string } | null>(null);
+  const [bugNote, setBugNote] = useState('');
+  const clickTimesRef = useRef<number[]>([]);
 
   const selectSubject = useCallback((next: SubjectTab) => {
     setSubject(next);
@@ -69,6 +85,33 @@ export default function App() {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  useEffect(() => {
+    if (!isDevUserAuthorized()) return;
+    Promise.resolve(storageService.getItem(DEV_ROLE_KEY))
+      .then((saved) => {
+        if (saved === 'pro' || saved === 'standard') setDevRole(saved);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  const handleSecretTriggerClick = () => {
+    if (!isDevUserAuthorized()) return;
+    const now = Date.now();
+    const recent = clickTimesRef.current.filter((t) => now - t <= 2000);
+    recent.push(now);
+    clickTimesRef.current = recent;
+    if (recent.length >= 5) {
+      clickTimesRef.current = [];
+      setDevUnlocked(true);
+      setDevPanelOpen(true);
+    }
+  };
+
+  const handleDevBugTrigger = useCallback((subj: SubjectTab, taskId: string, label?: string) => {
+    setBugPrompt({ subject: subj, taskId, label });
+    setBugNote('');
   }, []);
 
   useEffect(() => {
@@ -112,15 +155,33 @@ export default function App() {
       <header className="sticky top-0 z-40 border-b border-[#E2E6EC] bg-white">
         <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-4 sm:px-6 h-14 lg:h-15">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#1D4ED8] text-white">
+            <button
+              type="button"
+              onClick={handleSecretTriggerClick}
+              aria-label="НМТ Хаб"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#1D4ED8] text-white cursor-pointer"
+            >
               <GraduationCap className="h-4.5 w-4.5" />
-            </span>
+            </button>
             <div className="min-w-0 flex items-baseline gap-2">
               <h1 className="font-display text-[15px] sm:text-base font-bold tracking-tight text-slate-900 whitespace-nowrap">
                 НМТ Хаб
               </h1>
+              <button
+                type="button"
+                onClick={handleSecretTriggerClick}
+                className="text-[11px] font-medium text-slate-400 select-none cursor-default"
+                tabIndex={-1}
+              >
+                {APP_VERSION}
+              </button>
+              {devRole === 'pro' && (
+                <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                  PRO
+                </span>
+              )}
               <span className="hidden md:inline text-xs font-medium text-slate-400 whitespace-nowrap">
-                · Математика та Фізика 2007–2026
+                · Готуйся без зайвої води
               </span>
             </div>
           </div>
@@ -161,21 +222,30 @@ export default function App() {
               {subject === 'math' ? (
                 <>
                   <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-emerald-800">
-                    Тестів: {mathStats.completed}/53
+                    Пройдено: {mathStats.completed}/53
                   </span>
                   <span className="rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-blue-800">
-                    Спроб: {mathStats.attempts}
+                    Розв’язано: {mathStats.attempts}
                   </span>
                 </>
               ) : (
                 <>
                   <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-emerald-800">
-                    Тестів: {physStats.completed}/{physStats.total}
+                    Пройдено: {physStats.completed}/{physStats.total}
                   </span>
                   <span className="rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-blue-800">
                     Точність: {physStats.accuracy}%
                   </span>
                 </>
+              )}
+              {devUnlocked && (
+                <button
+                  type="button"
+                  onClick={() => setDevPanelOpen(true)}
+                  className="rounded-md border border-slate-300 bg-slate-900 px-2 py-0.5 text-[11px] font-bold text-white cursor-pointer"
+                >
+                  DEV
+                </button>
               )}
             </div>
           </div>
@@ -185,6 +255,7 @@ export default function App() {
       <main className="flex-1">
         <section aria-label="Модуль Математики" className={subject === 'math' ? 'block' : 'hidden'}>
           <NmtMathTrainer
+            key={`math-${moduleResetKey}`}
             embedded
             activeTab={mathTab}
             onTabChange={setMathTab}
@@ -192,11 +263,21 @@ export default function App() {
             storageKeyPrefix="math_"
             assetBaseUrl=""
             onStateChange={onMathChange}
+            devMode={
+              devUnlocked
+                ? {
+                    enabled: true,
+                    highlightAnswers: devHighlight,
+                    onReportBug: (taskId, label) => handleDevBugTrigger('math', taskId, label),
+                  }
+                : undefined
+            }
           />
         </section>
 
         <section aria-label="Модуль Фізики" className={subject === 'physics' ? 'block' : 'hidden'}>
           <NmtPhysicsModule
+            key={`physics-${moduleResetKey}`}
             embedded
             hideStandaloneExport
             activeTab={physicsTab}
@@ -205,9 +286,79 @@ export default function App() {
             storageKeyPrefix="physics_"
             diagramsBasePath="/"
             onStateChange={onPhysicsChange}
+            devMode={
+              devUnlocked
+                ? {
+                    enabled: true,
+                    highlightAnswers: devHighlight,
+                    onReportBug: (taskId, label) => handleDevBugTrigger('physics', taskId, label),
+                  }
+                : undefined
+            }
           />
         </section>
       </main>
+
+      <DevModePanel
+        open={devPanelOpen}
+        highlightAnswers={devHighlight}
+        role={devRole}
+        onToggleHighlight={() => setDevHighlight((v) => !v)}
+        onChangeRole={(nextRole) => {
+          setDevRole(nextRole);
+          void storageService.setItem(DEV_ROLE_KEY, nextRole);
+        }}
+        onReloadModules={() => setModuleResetKey((k) => k + 1)}
+        onClose={() => setDevPanelOpen(false)}
+      />
+
+      {bugPrompt && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
+          onClick={() => setBugPrompt(null)}
+        >
+          <form
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-4 shadow-xl space-y-3"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await submitDevBugReport({
+                subject: bugPrompt.subject,
+                taskId: bugPrompt.taskId,
+                label: bugPrompt.label,
+                note: bugNote.trim() || 'Помилка в умові, рисунку або відповіді',
+              });
+              setBugPrompt(null);
+            }}
+          >
+            <div className="text-xs font-bold text-slate-900">
+              Позначити баг у задачі: {bugPrompt.taskId}
+            </div>
+            <textarea
+              rows={3}
+              value={bugNote}
+              onChange={(e) => setBugNote(e.target.value)}
+              placeholder="Опиши коротко, що не так (відповідь, формула, картинка)..."
+              className="w-full rounded-lg border border-slate-300 p-2.5 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setBugPrompt(null)}
+                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer"
+              >
+                Скасувати
+              </button>
+              <button
+                type="submit"
+                className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 cursor-pointer"
+              >
+                Зберегти баг
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

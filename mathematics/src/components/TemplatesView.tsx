@@ -57,10 +57,10 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
       <div className="rounded-xl border border-slate-200 bg-white p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-bold text-slate-900">База канонічних шаблонів</h2>
+            <h2 className="text-base font-bold text-slate-900">Готові алгоритми та схеми задач</h2>
             <p className="text-xs text-slate-600">
-              {catalog.length} унікальних шаблонів · вивчено за трекером: {learnedTotal}. Натисніть
-              декорацію, щоб відкрити точну задачу (позначка «інтерактивно») або подібне завдання НМТ того самого шаблону.
+              {catalog.length} типових схем · ти вже пройшов {learnedTotal}. Натисни будь-який сюжет,
+              щоб одразу розв’язати реальну задачу з цього прийому.
             </p>
           </div>
           <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 tabular-nums">

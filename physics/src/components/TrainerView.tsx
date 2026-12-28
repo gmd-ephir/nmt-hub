@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Award,
   BookOpen,
+  Bug,
   CheckCircle2,
   ClipboardCheck,
   Cloud,
@@ -93,6 +94,11 @@ interface TrainerViewProps {
   onToggleLearned: (templateId: string) => void;
   onMarkTestCompleted: (testId: string) => void;
   onOpenTemplate: (templateId: string) => void;
+  devMode?: {
+    enabled: boolean;
+    highlightAnswers: boolean;
+    onReportBug?: (taskId: string, label?: string) => void;
+  };
 }
 
 export function TrainerView({
@@ -118,6 +124,7 @@ export function TrainerView({
   onToggleLearned,
   onMarkTestCompleted,
   onOpenTemplate,
+  devMode,
 }: TrainerViewProps) {
   const officialAnswersKey = `${storageKeyPrefix}${OFFICIAL_ANSWERS_SUFFIX}`;
   const initialTestId = focusVariantTarget?.testId ?? focusTestId;
@@ -605,7 +612,7 @@ export function TrainerView({
                   : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
               }`}
             >
-              Розумний підбір
+              Під твої прогалини
             </button>
             <button
               type="button"
@@ -646,7 +653,7 @@ export function TrainerView({
                   : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
               }`}
             >
-              Прогалини
+              Слабкі теми
             </button>
             <button
               type="button"
@@ -672,7 +679,7 @@ export function TrainerView({
                   : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
               }`}
             >
-              Шаблонні ({tasks.length})
+              Тренувальні схеми ({tasks.length})
             </button>
             {mode === 'template' && targetTemplateId && (
               <button
@@ -1027,6 +1034,7 @@ export function TrainerView({
                 onOpenHint={(tplId) => setHintTemplateId(tplId)}
                 onPrev={() => handleNavOfficial(-1)}
                 onNext={() => handleNavOfficial(1)}
+                devMode={devMode}
               />
             ) : (
               <div className="bg-white border border-[#E2E6EC] rounded-xl p-10 text-center">
@@ -1068,7 +1076,29 @@ export function TrainerView({
                   )}
                 </div>
 
-                <div className="font-mono-tabular text-xs text-slate-500">
+                <div className="flex flex-wrap items-center gap-2 font-mono-tabular text-xs text-slate-500">
+                  {devMode?.enabled && (
+                    <>
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-700">
+                        ID: {activeTask.id}
+                      </span>
+                      {devMode.highlightAnswers && (
+                        <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-semibold text-emerald-900">
+                          DEV: {OPTION_LETTERS[activeTask.ans]}
+                        </span>
+                      )}
+                      {devMode.onReportBug && (
+                        <button
+                          type="button"
+                          onClick={() => devMode.onReportBug?.(activeTask.id, activeTemplate.id)}
+                          className="inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-50 px-2 py-0.5 font-sans text-[11px] font-semibold text-amber-900 hover:bg-amber-100 cursor-pointer"
+                        >
+                          <Bug className="h-3 w-3" />
+                          Позначити баг у задачі
+                        </button>
+                      )}
+                    </>
+                  )}
                   <span>
                     Задача #{activeTask.id} ·{' '}
                     {isAnswered && lockedQueuePos !== null
@@ -1116,6 +1146,9 @@ export function TrainerView({
                     'border-[#E2E6EC] bg-white hover:border-[#1D4ED8] hover:bg-blue-50/30 text-slate-900';
                   let letterClass =
                     'bg-slate-100 text-slate-700 border-slate-200';
+                  if (!isAnswered && devMode?.enabled && devMode.highlightAnswers && isRightOpt) {
+                    buttonClass = 'border-emerald-500 bg-emerald-50/60 ring-2 ring-emerald-400/60 text-emerald-950';
+                  }
 
                   if (isAnswered) {
                     if (isRightOpt) {

@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  Bug,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -52,6 +53,11 @@ interface OfficialTaskCardProps {
   onOpenHint: (templateId: string) => void;
   onPrev: () => void;
   onNext: () => void;
+  devMode?: {
+    enabled: boolean;
+    highlightAnswers: boolean;
+    onReportBug?: (taskId: string, label?: string) => void;
+  };
 }
 
 export function OfficialTaskCard({
@@ -69,6 +75,7 @@ export function OfficialTaskCard({
   onOpenHint,
   onPrev,
   onNext,
+  devMode,
 }: OfficialTaskCardProps) {
   const [draftMatch, setDraftMatch] = useState<Record<string, string>>({});
   const [draftNum, setDraftNum] = useState('');
@@ -164,8 +171,33 @@ export function OfficialTaskCard({
           )}
         </div>
 
-        <div className="font-mono-tabular text-xs text-slate-500">
-          {indexLabel}
+        <div className="flex flex-wrap items-center gap-2 font-mono-tabular text-xs text-slate-500">
+          {devMode?.enabled && (
+            <>
+              <span className="rounded bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-700">
+                ID: {task.id}
+              </span>
+              {devMode.highlightAnswers && (
+                <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-semibold text-emerald-900">
+                  DEV:{' '}
+                  {typeof task.ans === 'number'
+                    ? OPTION_LETTERS_UK[task.ans]
+                    : task.numAns ?? task.multiAns?.join('; ') ?? (task.matchAns ? JSON.stringify(task.matchAns) : '—')}
+                </span>
+              )}
+              {devMode.onReportBug && (
+                <button
+                  type="button"
+                  onClick={() => devMode.onReportBug?.(task.id, `${testMeta?.shortTitle ?? task.testId} №${task.qNum}`)}
+                  className="inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-50 px-2 py-0.5 font-sans text-[11px] font-semibold text-amber-900 hover:bg-amber-100 cursor-pointer"
+                >
+                  <Bug className="h-3 w-3" />
+                  Позначити баг у задачі
+                </button>
+              )}
+            </>
+          )}
+          <span>{indexLabel}</span>
         </div>
       </div>
 
@@ -219,6 +251,9 @@ export function OfficialTaskCard({
             let cls =
               'border-[#E2E6EC] bg-white hover:border-[#1D4ED8] hover:bg-blue-50/30 text-slate-900';
             let letCls = 'bg-slate-100 text-slate-700 border-slate-200';
+            if (!saved && devMode?.enabled && devMode.highlightAnswers && isRight) {
+              cls = 'border-emerald-500 bg-emerald-50/60 ring-2 ring-emerald-400/60 text-emerald-950';
+            }
             if (saved) {
               if (isRight) {
                 cls = 'border-emerald-500 bg-emerald-50/70 text-emerald-950';
@@ -365,6 +400,9 @@ export function OfficialTaskCard({
                           Boolean(saved) && checked && rightKey !== col.k;
                         let cellCls =
                           'border-slate-200 bg-white text-slate-500 hover:border-[#1D4ED8]';
+                        if (!saved && devMode?.enabled && devMode.highlightAnswers && rightKey === col.k) {
+                          cellCls = 'border-emerald-500 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-400/60';
+                        }
                         if (checked && !saved) {
                           cellCls = 'border-[#1D4ED8] bg-[#1D4ED8] text-white';
                         } else if (isRightCell) {

@@ -111,9 +111,9 @@ export function TemplatesView({
       <div className="rounded-xl border border-slate-200 bg-white p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-bold text-slate-900">База канонічних шаблонів</h2>
+            <h2 className="text-base font-bold text-slate-900">Готові алгоритми та схеми для типових задач</h2>
             <p className="text-xs text-slate-600">
-              {templates.length} унікальних шаблонів · вивчено за трекером: {learnedTemplateIds.size}. Розкрийте картку, щоб переглянути формули, трюки та приклади задач.
+              {templates.length} готових схем розв’язання · ти вже розібрав {learnedTemplateIds.size}. Відкрий картку, щоб побачити потрібні формули, короткі перетворення та реальні приклади.
             </p>
           </div>
           <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 tabular-nums">

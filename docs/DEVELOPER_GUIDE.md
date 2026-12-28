@@ -164,6 +164,8 @@ Authorization: tma <raw Telegram.WebApp.initData>
 | `PUT /api/storage/:namespace/:key` | Створює/оновлює ключ (`{ value, updatedAt? }`). |
 | `DELETE /api/storage/:namespace/:key` | Видаляє ключ поточного `user_id`. |
 | `POST /api/storage/batch` | Атомарний upsert до 50 елементів (`{ items, onlyIfMissing? }`). |
+| `GET /api/dev/state` | Сирий JSON-стан і баг-репорти розробника (лише для `DEV_TELEGRAM_USER_ID`). |
+| `POST /api/dev/bug-report` | Збереження баг-репорту задачі у SQLite (`bug_reports`, лише для `DEV_TELEGRAM_USER_ID`). |
 
 **Ізоляція ключів (`parseStorageKey` / `formatLogicalKey`):**
 

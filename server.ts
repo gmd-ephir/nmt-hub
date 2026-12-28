@@ -11,6 +11,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN?.trim() || '';
 const DB_PATH = path.resolve(process.env.SQLITE_DB_PATH || './data/nmt-hub.db');
 const INIT_DATA_EXPIRES_IN_SEC = Number(process.env.INIT_DATA_EXPIRES_IN_SEC) || 86_400;
+const DEV_TELEGRAM_USER_ID = process.env.DEV_TELEGRAM_USER_ID?.trim() || '';
 
 const ALLOWED_NAMESPACES = new Set<string>(['math', 'physics', 'shared']);
 const KEY_RE = /^[a-zA-Z0-9_.-]{1,96}$/;
@@ -33,6 +34,15 @@ db.exec(`
     PRIMARY KEY (user_id, namespace, key)
   );
   CREATE INDEX IF NOT EXISTS idx_storage_user_ns ON storage_items (user_id, namespace);
+  CREATE TABLE IF NOT EXISTS bug_reports (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    TEXT    NOT NULL,
+    subject    TEXT    NOT NULL CHECK (subject IN ('math', 'physics')),
+    task_id    TEXT    NOT NULL,
+    note       TEXT    NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_bug_reports_user ON bug_reports (user_id, created_at DESC);
 `);
 
 const stmts = {
@@ -55,6 +65,12 @@ const stmts = {
   ),
   remove: db.prepare(
     'DELETE FROM storage_items WHERE user_id = ? AND namespace = ? AND key = ?'
+  ),
+  insertBug: db.prepare(
+    'INSERT INTO bug_reports (user_id, subject, task_id, note, created_at) VALUES (?, ?, ?, ?, ?)'
+  ),
+  getBugs: db.prepare(
+    'SELECT id, subject, task_id AS taskId, note, created_at AS createdAt FROM bug_reports WHERE user_id = ? ORDER BY created_at DESC LIMIT 100'
   ),
 };
 
@@ -121,6 +137,14 @@ function requireTelegramAuth(req: AuthedRequest, res: Response, next: NextFuncti
   } catch {
     res.status(401).json({ error: 'Invalid Telegram initData' });
   }
+}
+
+function requireDevUser(req: AuthedRequest, res: Response, next: NextFunction): void {
+  if (!DEV_TELEGRAM_USER_ID || req.userId !== DEV_TELEGRAM_USER_ID) {
+    res.status(403).json({ error: 'Forbidden' });
+    return;
+  }
+  next();
 }
 
 const app = express();
@@ -201,6 +225,29 @@ api.post('/storage/batch', (req: AuthedRequest, res: Response) => {
   }
   const applied = batchWriteTx(req.userId!, normalized, Boolean(body.onlyIfMissing));
   res.json({ ok: true, applied });
+});
+
+api.get('/dev/state', requireDevUser, (req: AuthedRequest, res: Response) => {
+  const items = stmts.getAll.all(req.userId!);
+  const bugReports = stmts.getBugs.all(req.userId!);
+  res.json({ userId: req.userId, items, bugReports });
+});
+
+api.post('/dev/bug-report', requireDevUser, (req: AuthedRequest, res: Response) => {
+  const { subject, taskId, note } = req.body ?? {};
+  if (
+    (subject !== 'math' && subject !== 'physics') ||
+    typeof taskId !== 'string' ||
+    !taskId.trim() ||
+    typeof note !== 'string' ||
+    note.length > 2000
+  ) {
+    res.status(400).json({ error: 'Invalid bug report payload' });
+    return;
+  }
+  const ts = Date.now();
+  const info = stmts.insertBug.run(req.userId!, subject, taskId.trim().slice(0, 128), note.trim(), ts);
+  res.json({ ok: true, id: info.lastInsertRowid, createdAt: ts });
 });
 
 app.use('/api', api);

@@ -99,7 +99,7 @@ export function ProgramAuditView({
           </div>
         </div>
         <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4">
-          <div className="text-xs text-amber-800">«Білі плями»</div>
+          <div className="text-xs text-amber-800">Прогалини (не було в тестах)</div>
           <div className="mt-1 text-2xl font-bold text-amber-900 tabular-nums">
             {blindSpotCount}
           </div>
@@ -117,7 +117,7 @@ export function ProgramAuditView({
                 : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
             }`}
           >
-            {onlyGaps ? 'Показати всі теми' : 'Лише з «білими плямами»'}
+            {onlyGaps ? 'Показати всі теми' : 'Лише теми з прогалинами'}
           </button>
           <select
             value={sectionFilter}
@@ -232,7 +232,7 @@ export function ProgramAuditView({
                         }`}
                       >
                         {isGap
-                          ? 'Біла пляма'
+                          ? 'Прогалина'
                           : isPartial
                             ? `Рідка · ${pluralAppearances(item.appearanceCount)}`
                             : `${pluralAppearances(item.appearanceCount)} · ${item.templateIds.length} шабл.`}

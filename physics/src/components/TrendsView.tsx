@@ -97,7 +97,7 @@ export function TrendsView({ analytics, onOpenTemplate }: TrendsViewProps) {
         <article className="rounded-xl border border-amber-200 bg-amber-50/50 p-4 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between gap-2 text-[11.5px] font-semibold uppercase tracking-wider text-slate-400">
-              <span>Найдовша «сплячка»</span>
+              <span>Повернулась після паузи</span>
               <Clock className="w-4 h-4 text-[#1D4ED8]" />
             </div>
 
@@ -172,7 +172,7 @@ export function TrendsView({ analytics, onOpenTemplate }: TrendsViewProps) {
         <article className="rounded-xl border border-blue-200 bg-blue-50/50 p-4 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between gap-2 text-[11.5px] font-semibold uppercase tracking-wider text-slate-400">
-              <span>Король маскування</span>
+              <span>Одна формула — десятки сюжетів</span>
               <Sparkles className="w-4 h-4 text-[#D97706]" />
             </div>
 
@@ -246,7 +246,7 @@ export function TrendsView({ analytics, onOpenTemplate }: TrendsViewProps) {
         <article className="rounded-xl border border-violet-200 bg-violet-50/50 p-4 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between gap-2 text-[11.5px] font-semibold uppercase tracking-wider text-slate-400">
-              <span>«Архівні примари» (2023–2026)</span>
+              <span>Задачі з архіву, що повертаються (2023–2026)</span>
               <Ghost className="w-4 h-4 text-[#7C3AED]" />
             </div>
 

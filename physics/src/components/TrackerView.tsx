@@ -207,7 +207,7 @@ export function TrackerView({
             <div className="space-y-1">
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-blue-800">
                 <Sparkles className="h-3.5 w-3.5" />
-                Greedy-рекомендація наступного тесту
+                Маршрут найлегших балів: твій наступний тест
               </div>
               {forecast.steps[0] ? (
                 <>
@@ -215,14 +215,14 @@ export function TrackerView({
                     {forecast.steps[0].title}
                   </h2>
                   <p className="text-xs text-slate-700 sm:text-sm">
-                    Дасть <strong className="text-blue-800">+{forecast.steps[0].newCount}</strong>{' '}
-                    нових шаблонів ({coveredTemplateIds.size} → {forecast.steps[0].cumulativeCovered}{' '}
+                    Закриє <strong className="text-blue-800">+{forecast.steps[0].newCount}</strong>{' '}
+                    нових схем розв’язання ({coveredTemplateIds.size} → {forecast.steps[0].cumulativeCovered}{' '}
                     із {forecast.totalTemplates}, {forecast.steps[0].coveragePct}%).
                   </p>
                 </>
               ) : (
                 <h2 className="text-lg font-bold text-emerald-800">
-                  Усі {forecast.totalTemplates} шаблонів бази вже покрито!
+                  Ти вже розібрав усі {forecast.totalTemplates} схем задач!
                 </h2>
               )}
             </div>
@@ -292,7 +292,7 @@ export function TrackerView({
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Жадібна черга ({forecast.steps.length})
+              Маршрут найлегших балів ({forecast.steps.length})
             </button>
             <button
               type="button"

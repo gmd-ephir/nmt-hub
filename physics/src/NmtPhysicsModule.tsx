@@ -77,6 +77,7 @@ export function NmtPhysicsModule({
   onStateChange,
   hideStandaloneExport = false,
   className = '',
+  devMode,
 }: NmtPhysicsModuleProps = {}) {
   const [internalTab, setInternalTab] = useState<NmtPhysicsTab>(initialTab);
   const activeTab = controlledTab ?? internalTab;
@@ -654,6 +655,7 @@ export function NmtPhysicsModule({
                 onToggleLearned={toggleLearned}
                 onMarkTestCompleted={markTestCompleted}
                 onOpenTemplate={handleOpenTemplate}
+                devMode={devMode}
               />
             )}
 

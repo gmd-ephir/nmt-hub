@@ -566,6 +566,25 @@ export class ApiSqliteStorageAdapter implements NmtStorageAdapter {
   isHydrated(): boolean {
     return this.hydratedFromServer;
   }
+
+  getCacheEntries(): Array<{ logicalKey: string; namespace: StorageNamespace; key: string; value: string }> {
+    return [...this.cache.entries()].map(([logicalKey, value]) => {
+      const { namespace, key } = parseStorageKey(logicalKey);
+      return { logicalKey, namespace, key, value };
+    });
+  }
+
+  async fetchDevStateFromServer(): Promise<unknown> {
+    const headers = this.headers();
+    if (!headers || !this.fetchImpl) {
+      return { source: 'local-cache', items: this.getCacheEntries() };
+    }
+    const devRes = await this.fetchImpl(`${this.baseUrl}/api/dev/state`, { method: 'GET', headers });
+    if (devRes.ok) return devRes.json();
+    const storageRes = await this.fetchImpl(`${this.baseUrl}/api/storage`, { method: 'GET', headers });
+    if (storageRes.ok) return storageRes.json();
+    return { error: `HTTP ${devRes.status}`, items: this.getCacheEntries() };
+  }
 }
 
 /* -------------------------------------------------------------- service */
@@ -665,6 +684,60 @@ export class StorageService implements NmtStorageAdapter {
   flush = (): Promise<void> => {
     return this.mode === 'api' ? this.apiAdapter.flush(false) : Promise.resolve();
   };
+
+  async resetProgressKeys(): Promise<void> {
+    const progressKeys = [
+      'math_state_v2',
+      'nmt_math_lab_progress_v1',
+      'physics_templates_progress_v1',
+      'physics_trainer_progress_v1',
+      'physics_official_answers_v1',
+    ];
+    for (const key of progressKeys) {
+      await this.removeItem(key);
+      this.localAdapter.removeItem(key);
+    }
+    await this.flush();
+  }
+
+  async migrateLocalToSqlite(): Promise<number> {
+    if (!this.isApiAvailable()) {
+      throw new Error('SQLite API недоступний без Telegram initData.');
+    }
+    let count = 0;
+    for (const key of LEGACY_KEYS) {
+      const localVal = this.localAdapter.getItem(key);
+      if (localVal !== null) {
+        this.apiAdapter.setItem(key, localVal);
+        count += 1;
+      }
+    }
+    await this.apiAdapter.flush(false);
+    return count;
+  }
+
+  async migrateSqliteToLocal(): Promise<number> {
+    let count = 0;
+    for (const key of LEGACY_KEYS) {
+      const val = await this.apiAdapter.getItem(key);
+      if (val !== null) {
+        this.localAdapter.setItem(key, val);
+        count += 1;
+      }
+    }
+    return count;
+  }
+
+  async getRawDebugState(): Promise<unknown> {
+    if (this.isApiAvailable()) {
+      return this.apiAdapter.fetchDevStateFromServer();
+    }
+    const localItems: Record<string, string | null> = {};
+    for (const key of LEGACY_KEYS) {
+      localItems[key] = this.localAdapter.getItem(key);
+    }
+    return { mode: this.mode, source: 'localStorage', items: localItems };
+  }
 
   /** Number of localStorage keys living under this service prefix (fallback meter). */
   keyCount(): number {
