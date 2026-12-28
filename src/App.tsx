@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Atom, Calculator, GraduationCap } from 'lucide-react';
+import { Atom, Calculator, Compass, GraduationCap } from 'lucide-react';
 import {
   NmtMathTrainer,
   type NmtPersistedState,
@@ -12,15 +12,30 @@ import {
 } from '../physics/src';
 import { storageService } from './services/storageService';
 import { DevModePanel } from './components/DevModePanel';
+import { IntroView } from './components/IntroView';
 import {
   DEV_ROLE_KEY,
   isDevUserAuthorized,
   submitDevBugReport,
   type UserRole,
 } from './dev/devMode';
+import {
+  ACTIVE_TAB_KEY,
+  hasMathActivity,
+  hasMathActivityFromRaw,
+  hasPhysicsActivity,
+  hasPhysicsActivityFromRaw,
+  MATH_STATE_KEY,
+  MATH_VARIANT_PROGRESS_KEY,
+  parseHubTabHash,
+  PHYSICS_OFFICIAL_ANSWERS_KEY,
+  PHYSICS_TEMPLATES_PROGRESS_KEY,
+  PHYSICS_TRAINER_PROGRESS_KEY,
+  resolvePreferredSubject,
+  type HubTab,
+  type SubjectTab,
+} from './lib/introGate';
 
-type SubjectTab = 'math' | 'physics';
-const ACTIVE_TAB_KEY = 'active_subject_v1';
 const APP_VERSION = 'v1.0.0';
 
 const MATH_TABS: { id: NmtTabId; label: string }[] = [
@@ -41,19 +56,40 @@ const PHYSICS_TABS: { id: NmtPhysicsTab; label: string }[] = [
   { id: 'overview', label: 'Прогноз балу' },
 ];
 
-function getInitialSubject(): SubjectTab {
-  if (typeof window === 'undefined') return 'math';
-  const hash = window.location.hash.replace('#', '').toLowerCase();
-  if (hash === 'physics' || hash === 'math') return hash;
-  return 'math';
+function getInitialHubTab(): HubTab {
+  if (typeof window === 'undefined') return 'intro';
+  const fromHash = parseHubTabHash(window.location.hash);
+  if (fromHash) return fromHash;
+
+  if (storageService.getStorageMode() === 'local') {
+    const syncGet = (key: string): string | null => {
+      const val = storageService.getItem(key);
+      return typeof val === 'string' ? val : null;
+    };
+    const hasMath = hasMathActivityFromRaw(
+      syncGet(MATH_STATE_KEY),
+      syncGet(MATH_VARIANT_PROGRESS_KEY)
+    );
+    const hasPhysics = hasPhysicsActivityFromRaw(
+      syncGet(PHYSICS_TEMPLATES_PROGRESS_KEY),
+      syncGet(PHYSICS_TRAINER_PROGRESS_KEY),
+      syncGet(PHYSICS_OFFICIAL_ANSWERS_KEY)
+    );
+    if (hasMath || hasPhysics) {
+      return resolvePreferredSubject(syncGet(ACTIVE_TAB_KEY), hasMath, hasPhysics);
+    }
+  }
+  return 'intro';
 }
 
 export default function App() {
-  const [subject, setSubject] = useState<SubjectTab>(getInitialSubject);
+  const [activeTab, setActiveTab] = useState<HubTab>(getInitialHubTab);
   const [mathTab, setMathTab] = useState<NmtTabId>('trainer');
   const [physicsTab, setPhysicsTab] = useState<NmtPhysicsTab>('trainer');
   const [mathStats, setMathStats] = useState({ completed: 0, attempts: 0 });
   const [physStats, setPhysStats] = useState({ completed: 0, total: 45, accuracy: 0 });
+  const [mathStateSnapshot, setMathStateSnapshot] = useState<NmtPersistedState | null>(null);
+  const [physSnapshot, setPhysSnapshot] = useState<NmtPhysicsSnapshot | null>(null);
   const [devUnlocked, setDevUnlocked] = useState(false);
   const [devPanelOpen, setDevPanelOpen] = useState(false);
   const [devHighlight, setDevHighlight] = useState(false);
@@ -62,11 +98,16 @@ export default function App() {
   const [bugPrompt, setBugPrompt] = useState<{ subject: SubjectTab; taskId: string; label?: string } | null>(null);
   const [bugNote, setBugNote] = useState('');
   const clickTimesRef = useRef<number[]>([]);
+  const userSelectedTabRef = useRef(false);
+  const autoRedirectDoneRef = useRef(false);
 
-  const selectSubject = useCallback((next: SubjectTab) => {
-    setSubject(next);
+  const selectTab = useCallback((next: HubTab) => {
+    userSelectedTabRef.current = true;
+    setActiveTab(next);
     if (typeof window === 'undefined') return;
-    void storageService.setItem(ACTIVE_TAB_KEY, next);
+    if (next === 'math' || next === 'physics') {
+      void storageService.setItem(ACTIVE_TAB_KEY, next);
+    }
     if (window.location.hash !== `#${next}`) {
       window.history.replaceState(null, '', `#${next}`);
     }
@@ -74,18 +115,49 @@ export default function App() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const hash = window.location.hash.replace('#', '').toLowerCase();
-    if (hash === 'physics' || hash === 'math') return;
+    if (parseHubTabHash(window.location.hash)) {
+      autoRedirectDoneRef.current = true;
+      return;
+    }
+    if (!mathStateSnapshot || !physSnapshot) return;
+    if (autoRedirectDoneRef.current || userSelectedTabRef.current) return;
+
     let cancelled = false;
-    Promise.resolve(storageService.getItem(ACTIVE_TAB_KEY))
-      .then((saved) => {
-        if (!cancelled && (saved === 'physics' || saved === 'math')) setSubject(saved);
+    Promise.all([
+      Promise.resolve(storageService.getItem(ACTIVE_TAB_KEY)),
+      Promise.resolve(storageService.getItem(MATH_VARIANT_PROGRESS_KEY)),
+      Promise.resolve(storageService.getItem(PHYSICS_OFFICIAL_ANSWERS_KEY)),
+    ])
+      .then(([saved, mathVariantRaw, physOfficialRaw]) => {
+        if (cancelled || autoRedirectDoneRef.current || userSelectedTabRef.current) return;
+        autoRedirectDoneRef.current = true;
+        const hasMath = hasMathActivity(
+          mathStateSnapshot,
+          typeof mathVariantRaw === 'string' ? mathVariantRaw : null
+        );
+        const hasPhysics = hasPhysicsActivity(
+          physSnapshot,
+          typeof physOfficialRaw === 'string' ? physOfficialRaw : null
+        );
+        if (hasMath || hasPhysics) {
+          const target = resolvePreferredSubject(
+            typeof saved === 'string' ? saved : null,
+            hasMath,
+            hasPhysics
+          );
+          setActiveTab(target);
+          if (window.location.hash !== `#${target}`) {
+            window.history.replaceState(null, '', `#${target}`);
+          }
+        }
       })
-      .catch(() => undefined);
+      .catch(() => {
+        autoRedirectDoneRef.current = true;
+      });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [mathStateSnapshot, physSnapshot]);
 
   useEffect(() => {
     if (!isDevUserAuthorized()) return;
@@ -116,18 +188,23 @@ export default function App() {
 
   useEffect(() => {
     const onHash = () => {
-      const h = window.location.hash.replace('#', '').toLowerCase();
-      if (h === 'math' || h === 'physics') setSubject(h);
+      const next = parseHubTabHash(window.location.hash);
+      if (next) {
+        userSelectedTabRef.current = true;
+        setActiveTab(next);
+      }
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
   const onMathChange = useCallback((s: NmtPersistedState) => {
+    setMathStateSnapshot(s);
     setMathStats({ completed: s.completedTestIds.length, attempts: Object.keys(s.attempts).length });
   }, []);
 
   const onPhysicsChange = useCallback((s: NmtPhysicsSnapshot) => {
+    setPhysSnapshot(s);
     setPhysStats({
       completed: s.summary.completedTestsCount,
       total: s.summary.totalTestsCount,
@@ -136,7 +213,7 @@ export default function App() {
   }, []);
 
   const subjectBtn = (active: boolean) =>
-    `inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs sm:text-[13px] font-semibold transition cursor-pointer whitespace-nowrap ${
+    `inline-flex items-center gap-1 sm:gap-1.5 rounded-lg px-2 sm:px-3 py-1.5 text-[11.5px] sm:text-[13px] font-semibold transition cursor-pointer whitespace-nowrap ${
       active ? 'bg-[#1D4ED8] text-white shadow-xs' : 'text-slate-600 hover:bg-white hover:text-slate-900'
     }`;
 
@@ -170,7 +247,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleSecretTriggerClick}
-                className="text-[11px] font-medium text-slate-400 select-none cursor-default"
+                className="hidden sm:inline text-[11px] font-medium text-slate-400 select-none cursor-default"
                 tabIndex={-1}
               >
                 {APP_VERSION}
@@ -180,32 +257,46 @@ export default function App() {
                   PRO
                 </span>
               )}
+              {devUnlocked && activeTab === 'intro' && (
+                <button
+                  type="button"
+                  onClick={() => setDevPanelOpen(true)}
+                  className="rounded-md border border-slate-300 bg-slate-900 px-1.5 py-0.5 text-[10px] font-bold text-white cursor-pointer"
+                >
+                  DEV
+                </button>
+              )}
               <span className="hidden md:inline text-xs font-medium text-slate-400 whitespace-nowrap">
                 · Готуйся без зайвої води
               </span>
             </div>
           </div>
 
-          <nav aria-label="Вибір предмета" className="flex items-center gap-1 rounded-xl border border-[#E2E6EC] bg-[#F6F7F9] p-1">
-            <button type="button" onClick={() => selectSubject('math')} aria-pressed={subject === 'math'} className={subjectBtn(subject === 'math')}>
-              <Calculator className="h-3.5 w-3.5" />
-              <span>Математика</span>
-              <span className={subjectBadge(subject === 'math')}>{mathStats.completed}/53</span>
+          <nav aria-label="Вибір розділу" className="flex items-center gap-1 rounded-xl border border-[#E2E6EC] bg-[#F6F7F9] p-1">
+            <button type="button" onClick={() => selectTab('intro')} aria-pressed={activeTab === 'intro'} className={subjectBtn(activeTab === 'intro')}>
+              <Compass className="hidden sm:block h-3.5 w-3.5" />
+              <span>Старт</span>
             </button>
-            <button type="button" onClick={() => selectSubject('physics')} aria-pressed={subject === 'physics'} className={subjectBtn(subject === 'physics')}>
-              <Atom className="h-3.5 w-3.5" />
+            <button type="button" onClick={() => selectTab('math')} aria-pressed={activeTab === 'math'} className={subjectBtn(activeTab === 'math')}>
+              <Calculator className="hidden sm:block h-3.5 w-3.5" />
+              <span>Математика</span>
+              <span className={subjectBadge(activeTab === 'math')}>{mathStats.completed}/53</span>
+            </button>
+            <button type="button" onClick={() => selectTab('physics')} aria-pressed={activeTab === 'physics'} className={subjectBtn(activeTab === 'physics')}>
+              <Atom className="hidden sm:block h-3.5 w-3.5" />
               <span>Фізика</span>
-              <span className={subjectBadge(subject === 'physics')}>
+              <span className={subjectBadge(activeTab === 'physics')}>
                 {physStats.completed}/{physStats.total}
               </span>
             </button>
           </nav>
         </div>
 
+        {activeTab !== 'intro' && (
         <div className="border-t border-[#E2E6EC] bg-white">
           <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-2 sm:px-6">
             <nav aria-label="Розділи предмета" className="grid grid-cols-3 w-full lg:flex lg:w-auto lg:items-center gap-0.5">
-              {subject === 'math'
+              {activeTab === 'math'
                 ? MATH_TABS.map((t) => (
                     <button key={t.id} type="button" onClick={() => setMathTab(t.id)} className={subTabBtn(mathTab === t.id)}>
                       {t.label}
@@ -219,7 +310,7 @@ export default function App() {
             </nav>
 
             <div className="hidden lg:flex items-center gap-2 text-xs font-semibold tabular-nums whitespace-nowrap">
-              {subject === 'math' ? (
+              {activeTab === 'math' ? (
                 <>
                   <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-emerald-800">
                     Пройдено: {mathStats.completed}/53
@@ -250,10 +341,21 @@ export default function App() {
             </div>
           </div>
         </div>
+        )}
       </header>
 
       <main className="flex-1">
-        <section aria-label="Модуль Математики" className={subject === 'math' ? 'block' : 'hidden'}>
+        <section aria-label="Вступний гід" className={activeTab === 'intro' ? 'block' : 'hidden'}>
+          <IntroView
+            mathCompleted={mathStats.completed}
+            mathAttempts={mathStats.attempts}
+            physicsCompleted={physStats.completed}
+            physicsTotal={physStats.total}
+            onSelectSubject={(subj) => selectTab(subj)}
+          />
+        </section>
+
+        <section aria-label="Модуль Математики" className={activeTab === 'math' ? 'block' : 'hidden'}>
           <NmtMathTrainer
             key={`math-${moduleResetKey}`}
             embedded
@@ -275,7 +377,7 @@ export default function App() {
           />
         </section>
 
-        <section aria-label="Модуль Фізики" className={subject === 'physics' ? 'block' : 'hidden'}>
+        <section aria-label="Модуль Фізики" className={activeTab === 'physics' ? 'block' : 'hidden'}>
           <NmtPhysicsModule
             key={`physics-${moduleResetKey}`}
             embedded
