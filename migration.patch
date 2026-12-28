@@ -1,0 +1,990 @@
+diff --git a/.env.example b/.env.example
+new file mode 100644
+index 0000000..cca0e80
+--- /dev/null
++++ b/.env.example
+@@ -0,0 +1,4 @@
++TELEGRAM_BOT_TOKEN=
++SQLITE_DB_PATH=./data/nmt-hub.db
++PORT=3000
++INIT_DATA_EXPIRES_IN_SEC=86400
+diff --git a/.gitignore b/.gitignore
+index 7911e22..689462d 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -7,3 +7,6 @@ coverage/
+ .env*
+ !.env.example
+ *.patch
++data/
++*.db
++*.db-*
+diff --git a/memory-bank/activeContext.md b/memory-bank/activeContext.md
+index eaaa3dc..e21f2c4 100644
+--- a/memory-bank/activeContext.md
++++ b/memory-bank/activeContext.md
+@@ -1,7 +1,7 @@
+ # Active Context
+ 
+ ## 1. Поточний фокус
+-Адаптація «НМТ Хаб» під Telegram Mini App (TMA) та інтеграція Telegram CloudStorage як окремого режиму збереження прогресу за патерном «Стратегія», без порушення ізоморфізму предметних модулів.
++Міграція шару збереження «НМТ Хаб» із Telegram CloudStorage на SQLite + HTTP API (`server.ts`) зі збереженням ізоморфізму модулів `mathematics` та `physics`.
+ 
+ ## 2. Нещодавно завершені кроки
+ - Ініціалізовано кореневий проєкт хабу з єдиною збіркою на базі Vite 8 + React 19 + Tailwind CSS v4.
+@@ -26,4 +26,6 @@
+ 4. **Навігація (Telegram `BackButton`)**:
+    - Підключити `WebApp.BackButton` для повернення з дочірніх розділів/тестів на головний екран хабу.
+ 5. **Валідація**:
+-   - Перевірка типізації `npm run lint` та фінальна збірка `npm run build`.
++   - Задати `TELEGRAM_BOT_TOKEN` у `.env` (не в репозиторії).
++   - Запустити `npm run lint`, `npm run build` та `npx tsx --test src/services/storageService.test.ts`.
++   - Перевірити одноразову міграцію з `CloudStorage` на реальному Telegram акаунті.
+diff --git a/memory-bank/progress.md b/memory-bank/progress.md
+index 96e418d..6475613 100644
+--- a/memory-bank/progress.md
++++ b/memory-bank/progress.md
+@@ -10,6 +10,7 @@
+ - **Hash‑based subject routing** (`#math` / `#physics`) persisted via `localStorage`.
+ - **Multi‑subject public plugin** (`vite.config.ts`) — `nmt-hub-multi-public` loads `mathematics/public` & `physics/public` on‑demand.
+ - **Memory Bank skeleton** — `projectbrief.md`, `systemPatterns.md`, `activeContext.md` created.
++- **SQLite + HTTP API storage layer** — `server.ts` (`better-sqlite3`, HMAC-SHA256 `initData` auth, `user_id` + `namespace` isolation), ізоморфний `ApiSqliteStorageAdapter` з кешем, дедуплікацією записів і міграцією з `CloudStorage`/`localStorage`; `src/App.tsx` переведено на `storageService`; додано `src/services/storageService.test.ts`.
+ 
+ ## 🔄 In Progress
+ 
+@@ -26,6 +27,7 @@
+ 
+ ## ⏳ Next Steps
+ 
++- Запустити `npm run lint`, `npm run build` і тести адаптера після застосування патчів у репозиторії.
+ - Write unit tests for `storageService` (`npm run lint` + `tsc --noEmit` compatibility).
+ - Run `npm run build` to verify no type errors.
+ - Add Telegram `BackButton` handler.
+diff --git a/memory-bank/systemPatterns.md b/memory-bank/systemPatterns.md
+index 21fa0e7..e593e5f 100644
+--- a/memory-bank/systemPatterns.md
++++ b/memory-bank/systemPatterns.md
+@@ -17,14 +17,17 @@
+   Будь-яка інтеграція нових сховищ (включно з Telegram CloudStorage) реалізується через реалізацію цього адаптера на рівні хабу (`src/services/storageService.ts`).
+ 
+ ## 2. Патерн «Стратегія» для персистентності (`storageService.ts`)
+-Хаб підтримує два взаємозамінні бекенди збереження:
+-1. **`'local'` (LocalStorageStrategy)**:
+-   - Стандартне збереження у `window.localStorage`.
+-   - Застосовується поза Telegram або за явним вибором користувача.
+-2. **`'telegram'` (TelegramCloudStorageStrategy)**:
+-   - Збереження у `Telegram.WebApp.CloudStorage`.
+-   - За замовчуванням активується всередині Telegram TMA (`window.Telegram?.WebApp?.initData`).
+-   - Якщо Telegram недоступний, відбувається автоматичний fallback на `'local'` із попередженням.
++Хаб підтримує три взаємозамінні бекенди збереження через спільний `NmtStorageAdapter`:
++1. **`'api'` (ApiSqliteStorageAdapter — основний у Telegram TMA)**:
++   - Збереження у серверний SQLite (`server.ts`, `better-sqlite3`, WAL) через `/api/storage`.
++   - Ізоляція рядків по `(user_id, namespace, key)`, де `user_id` береться з криптографічно валідованого `initData` (HMAC-SHA256), а `namespace ∈ {'math', 'physics', 'shared'}`.
++   - In-memory `Map` кеш, дедуплікація ідентичних echo-записів, debounced batch flush (`POST /api/storage/batch`), одноразова ідемпотентна міграція старих даних із `CloudStorage`/`localStorage`.
++   - При `401` або відсутності `initData` — автоматичний fallback на `'local'`.
++2. **`'local'` (LocalStorageAdapter)**:
++   - SSR/Node-безпечне збереження у `window.localStorage`.
++   - Застосовується поза Telegram або як fallback.
++3. **`'telegram'` (TelegramCloudStorageAdapter — legacy)**:
++   - Збережено для сумісності та chunk-aware читання при міграції старих даних.
+ 
+ ### Ліміти Telegram CloudStorage (ЖОРСТКЕ ОБМЕЖЕННЯ)
+ - **Максимум ключів**: 1024 ключі.
+diff --git a/package.json b/package.json
+index 2213fcc..f3e0e53 100644
+--- a/package.json
++++ b/package.json
+@@ -4,7 +4,8 @@
+   "version": "1.0.0",
+   "type": "module",
+   "scripts": {
+-    "dev": "vite --port=3000 --host=0.0.0.0",
++    "dev": "tsx server.ts",
++    "start": "NODE_ENV=production tsx server.ts",
+     "build": "vite build",
+     "preview": "vite preview",
+     "clean": "rm -rf dist",
+diff --git a/server.ts b/server.ts
+new file mode 100644
+index 0000000..b6335fb
+--- /dev/null
++++ b/server.ts
+@@ -0,0 +1,246 @@
++import 'dotenv/config';
++import fs from 'node:fs';
++import path from 'node:path';
++import Database from 'better-sqlite3';
++import express, { type NextFunction, type Request, type Response } from 'express';
++import { parse, validate } from '@telegram-apps/init-data-node';
++
++type StorageNamespace = 'math' | 'physics' | 'shared';
++
++const PORT = Number(process.env.PORT) || 3000;
++const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN?.trim() || '';
++const DB_PATH = path.resolve(process.env.SQLITE_DB_PATH || './data/nmt-hub.db');
++const INIT_DATA_EXPIRES_IN_SEC = Number(process.env.INIT_DATA_EXPIRES_IN_SEC) || 86_400;
++
++const ALLOWED_NAMESPACES = new Set<string>(['math', 'physics', 'shared']);
++const KEY_RE = /^[a-zA-Z0-9_.-]{1,96}$/;
++const MAX_VALUE_BYTES = 2 * 1024 * 1024;
++const MAX_BATCH_ITEMS = 50;
++
++fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
++
++const db = new Database(DB_PATH);
++db.pragma('journal_mode = WAL');
++db.pragma('busy_timeout = 5000');
++
++db.exec(`
++  CREATE TABLE IF NOT EXISTS storage_items (
++    user_id    TEXT    NOT NULL,
++    namespace  TEXT    NOT NULL CHECK (namespace IN ('math', 'physics', 'shared')),
++    key        TEXT    NOT NULL,
++    value      TEXT    NOT NULL,
++    updated_at INTEGER NOT NULL,
++    PRIMARY KEY (user_id, namespace, key)
++  );
++  CREATE INDEX IF NOT EXISTS idx_storage_user_ns ON storage_items (user_id, namespace);
++`);
++
++const stmts = {
++  getAll: db.prepare(
++    'SELECT namespace, key, value, updated_at AS updatedAt FROM storage_items WHERE user_id = ?'
++  ),
++  getOne: db.prepare(
++    'SELECT namespace, key, value, updated_at AS updatedAt FROM storage_items WHERE user_id = ? AND namespace = ? AND key = ?'
++  ),
++  upsert: db.prepare(
++    `INSERT INTO storage_items (user_id, namespace, key, value, updated_at)
++     VALUES (?, ?, ?, ?, ?)
++     ON CONFLICT(user_id, namespace, key) DO UPDATE SET
++       value = excluded.value,
++       updated_at = excluded.updated_at`
++  ),
++  insertIfMissing: db.prepare(
++    `INSERT OR IGNORE INTO storage_items (user_id, namespace, key, value, updated_at)
++     VALUES (?, ?, ?, ?, ?)`
++  ),
++  remove: db.prepare(
++    'DELETE FROM storage_items WHERE user_id = ? AND namespace = ? AND key = ?'
++  ),
++};
++
++const batchWriteTx = db.transaction(
++  (
++    userId: string,
++    items: Array<{ namespace: StorageNamespace; key: string; value: string; updatedAt: number }>,
++    onlyIfMissing: boolean
++  ) => {
++    const stmt = onlyIfMissing ? stmts.insertIfMissing : stmts.upsert;
++    let applied = 0;
++    for (const item of items) {
++      applied += stmt.run(userId, item.namespace, item.key, item.value, item.updatedAt).changes;
++    }
++    return applied;
++  }
++);
++
++interface AuthedRequest extends Request {
++  userId?: string;
++}
++
++function isValidNamespace(ns: unknown): ns is StorageNamespace {
++  return typeof ns === 'string' && ALLOWED_NAMESPACES.has(ns);
++}
++
++function isValidKey(key: unknown): key is string {
++  return typeof key === 'string' && KEY_RE.test(key);
++}
++
++function isValidValue(value: unknown): value is string {
++  return typeof value === 'string' && Buffer.byteLength(value, 'utf8') <= MAX_VALUE_BYTES;
++}
++
++function normalizeUpdatedAt(raw: unknown): number {
++  return typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : Date.now();
++}
++
++function requireTelegramAuth(req: AuthedRequest, res: Response, next: NextFunction): void {
++  if (!BOT_TOKEN) {
++    res.status(503).json({ error: 'Server auth is not configured' });
++    return;
++  }
++  const header = req.headers.authorization;
++  if (!header || !header.startsWith('tma ')) {
++    res.status(401).json({ error: 'Missing Telegram initData' });
++    return;
++  }
++  const initDataRaw = header.slice(4).trim();
++  if (!initDataRaw) {
++    res.status(401).json({ error: 'Empty Telegram initData' });
++    return;
++  }
++  try {
++    validate(initDataRaw, BOT_TOKEN, { expiresIn: INIT_DATA_EXPIRES_IN_SEC });
++    const parsed = parse(initDataRaw);
++    const id = parsed.user?.id;
++    if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0) {
++      res.status(401).json({ error: 'Missing Telegram user id' });
++      return;
++    }
++    req.userId = String(id);
++    next();
++  } catch {
++    res.status(401).json({ error: 'Invalid Telegram initData' });
++  }
++}
++
++const app = express();
++app.disable('x-powered-by');
++app.use(express.json({ limit: '4mb' }));
++
++const api = express.Router();
++api.use(requireTelegramAuth);
++
++api.get('/storage', (req: AuthedRequest, res: Response) => {
++  const rows = stmts.getAll.all(req.userId!);
++  res.json({ items: rows });
++});
++
++api.get('/storage/:namespace/:key', (req: AuthedRequest, res: Response) => {
++  const { namespace, key } = req.params;
++  if (!isValidNamespace(namespace) || !isValidKey(key)) {
++    res.status(400).json({ error: 'Invalid namespace or key' });
++    return;
++  }
++  const row = stmts.getOne.get(req.userId!, namespace, key);
++  if (!row) {
++    res.status(404).json({ error: 'Not found' });
++    return;
++  }
++  res.json(row);
++});
++
++api.put('/storage/:namespace/:key', (req: AuthedRequest, res: Response) => {
++  const { namespace, key } = req.params;
++  if (!isValidNamespace(namespace) || !isValidKey(key)) {
++    res.status(400).json({ error: 'Invalid namespace or key' });
++    return;
++  }
++  const { value, updatedAt } = req.body ?? {};
++  if (!isValidValue(value)) {
++    res.status(400).json({ error: 'Invalid value or payload too large' });
++    return;
++  }
++  const ts = normalizeUpdatedAt(updatedAt);
++  stmts.upsert.run(req.userId!, namespace, key, value, ts);
++  res.json({ ok: true, namespace, key, updatedAt: ts });
++});
++
++api.delete('/storage/:namespace/:key', (req: AuthedRequest, res: Response) => {
++  const { namespace, key } = req.params;
++  if (!isValidNamespace(namespace) || !isValidKey(key)) {
++    res.status(400).json({ error: 'Invalid namespace or key' });
++    return;
++  }
++  const info = stmts.remove.run(req.userId!, namespace, key);
++  res.json({ ok: true, deleted: info.changes > 0 });
++});
++
++api.post('/storage/batch', (req: AuthedRequest, res: Response) => {
++  const body = req.body ?? {};
++  if (!Array.isArray(body.items) || body.items.length > MAX_BATCH_ITEMS) {
++    res.status(400).json({ error: 'Invalid items batch' });
++    return;
++  }
++  const normalized: Array<{
++    namespace: StorageNamespace;
++    key: string;
++    value: string;
++    updatedAt: number;
++  }> = [];
++  for (const raw of body.items) {
++    if (!raw || !isValidNamespace(raw.namespace) || !isValidKey(raw.key) || !isValidValue(raw.value)) {
++      res.status(400).json({ error: 'Invalid item in batch' });
++      return;
++    }
++    normalized.push({
++      namespace: raw.namespace,
++      key: raw.key,
++      value: raw.value,
++      updatedAt: normalizeUpdatedAt(raw.updatedAt),
++    });
++  }
++  const applied = batchWriteTx(req.userId!, normalized, Boolean(body.onlyIfMissing));
++  res.json({ ok: true, applied });
++});
++
++app.use('/api', api);
++
++async function start(): Promise<void> {
++  if (process.env.NODE_ENV === 'production') {
++    const distDir = path.resolve(process.cwd(), 'dist');
++    app.use(express.static(distDir));
++    app.use((req, res, next) => {
++      if (req.method !== 'GET' || req.path.startsWith('/api/')) {
++        next();
++        return;
++      }
++      res.sendFile(path.join(distDir, 'index.html'));
++    });
++  } else {
++    const { createServer: createViteServer } = await import('vite');
++    const vite = await createViteServer({
++      server: { middlewareMode: true },
++      appType: 'spa',
++    });
++    app.use(vite.middlewares);
++  }
++
++  const server = app.listen(PORT, '0.0.0.0', () => {
++    console.log(`[nmt-hub] listening on http://0.0.0.0:${PORT}`);
++  });
++
++  const shutdown = () => {
++    server.close(() => {
++      db.close();
++      process.exit(0);
++    });
++  };
++  process.on('SIGINT', shutdown);
++  process.on('SIGTERM', shutdown);
++}
++
++start().catch((err) => {
++  console.error('[nmt-hub] fatal startup error', err);
++  db.close();
++  process.exit(1);
++});
+diff --git a/src/App.tsx b/src/App.tsx
+index 4b9d310..e37dd63 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -13,7 +13,7 @@ import {
+ import { storageService } from './services/storageService';
+ 
+ type SubjectTab = 'math' | 'physics';
+-const ACTIVE_TAB_KEY = 'nmt_hub_active_subject_v1';
++const ACTIVE_TAB_KEY = 'active_subject_v1';
+ 
+ const MATH_TABS: { id: NmtTabId; label: string }[] = [
+   { id: 'trainer', label: 'Тренажер' },
+@@ -37,12 +37,6 @@ function getInitialSubject(): SubjectTab {
+   if (typeof window === 'undefined') return 'math';
+   const hash = window.location.hash.replace('#', '').toLowerCase();
+   if (hash === 'physics' || hash === 'math') return hash;
+-  try {
+-    const saved = window.localStorage.getItem(ACTIVE_TAB_KEY);
+-    if (saved === 'physics' || saved === 'math') return saved;
+-  } catch {
+-    // ignore
+-  }
+   return 'math';
+ }
+ 
+@@ -56,16 +50,27 @@ export default function App() {
+   const selectSubject = useCallback((next: SubjectTab) => {
+     setSubject(next);
+     if (typeof window === 'undefined') return;
+-    try {
+-      window.localStorage.setItem(ACTIVE_TAB_KEY, next);
+-    } catch {
+-      // ignore
+-    }
++    void storageService.setItem(ACTIVE_TAB_KEY, next);
+     if (window.location.hash !== `#${next}`) {
+       window.history.replaceState(null, '', `#${next}`);
+     }
+   }, []);
+ 
++  useEffect(() => {
++    if (typeof window === 'undefined') return;
++    const hash = window.location.hash.replace('#', '').toLowerCase();
++    if (hash === 'physics' || hash === 'math') return;
++    let cancelled = false;
++    Promise.resolve(storageService.getItem(ACTIVE_TAB_KEY))
++      .then((saved) => {
++        if (!cancelled && (saved === 'physics' || saved === 'math')) setSubject(saved);
++      })
++      .catch(() => undefined);
++    return () => {
++      cancelled = true;
++    };
++  }, []);
++
+   useEffect(() => {
+     const onHash = () => {
+       const h = window.location.hash.replace('#', '').toLowerCase();
+diff --git a/src/services/storageService.test.ts b/src/services/storageService.test.ts
+new file mode 100644
+index 0000000..54b27f1
+--- /dev/null
++++ b/src/services/storageService.test.ts
+@@ -0,0 +1,90 @@
++import assert from 'node:assert/strict';
++import test from 'node:test';
++import {
++  ApiSqliteStorageAdapter,
++  formatLogicalKey,
++  parseStorageKey,
++} from './storageService.ts';
++
++test('parseStorageKey and formatLogicalKey isolate namespaces cleanly', () => {
++  assert.deepEqual(parseStorageKey('math_state_v2'), { namespace: 'math', key: 'state_v2' });
++  assert.deepEqual(parseStorageKey('physics_trainer_progress_v1'), {
++    namespace: 'physics',
++    key: 'trainer_progress_v1',
++  });
++  assert.deepEqual(parseStorageKey('nmt_math_lab_progress_v1'), {
++    namespace: 'math',
++    key: 'legacy_progress_v1',
++  });
++  assert.deepEqual(parseStorageKey('active_subject_v1'), {
++    namespace: 'shared',
++    key: 'active_subject_v1',
++  });
++
++  assert.equal(formatLogicalKey('math', 'state_v2'), 'math_state_v2');
++  assert.equal(formatLogicalKey('math', 'legacy_progress_v1'), 'nmt_math_lab_progress_v1');
++  assert.equal(formatLogicalKey('physics', 'official_answers_v1'), 'physics_official_answers_v1');
++  assert.equal(formatLogicalKey('shared', 'active_subject_v1'), 'active_subject_v1');
++});
++
++test('ApiSqliteStorageAdapter deduplicates echo-writes and migrates legacy keys once', async () => {
++  const requests: Array<{ url: string; method: string; body?: any }> = [];
++  const legacyCloud = new Map<string, string>([
++    ['nmt_hub_math_state_v2', '{"completedTestIds":["2024"]}'],
++    ['nmt_hub_physics_trainer_progress_v1', '{"variantAnswers":{}}'],
++  ]);
++
++  const adapter = new ApiSqliteStorageAdapter({
++    prefix: 'nmt_hub_',
++    debounceMs: 10,
++    getInitData: () => 'signed_init_data',
++    readLegacyCloudItem: async (fullKey) => legacyCloud.get(fullKey) ?? null,
++    readLegacyLocalItem: () => null,
++    fetchImpl: async (url, init) => {
++      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
++      requests.push({ url: String(url), method: init?.method || 'GET', body });
++      if (String(url).endsWith('/api/storage') && (!init?.method || init.method === 'GET')) {
++        return new Response(JSON.stringify({ items: [] }), { status: 200 });
++      }
++      return new Response(JSON.stringify({ ok: true }), { status: 200 });
++    },
++  });
++
++  const hydrated = await adapter.getItem('math_state_v2');
++  assert.equal(hydrated, '{"completedTestIds":["2024"]}');
++  assert.equal(await adapter.getItem('physics_trainer_progress_v1'), '{"variantAnswers":{}}');
++
++  const migrationCall = requests.find((r) => r.url.endsWith('/api/storage/batch'));
++  assert.ok(migrationCall);
++  assert.equal(migrationCall.body.onlyIfMissing, true);
++  assert.ok(
++    migrationCall.body.items.some(
++      (i: any) => i.namespace === 'shared' && i.key === 'migrated_from_cloud_v1'
++    )
++  );
++
++  // Echo-write of identical value must NOT trigger a network call
++  const before = requests.length;
++  await adapter.setItem('math_state_v2', '{"completedTestIds":["2024"]}');
++  await adapter.flush();
++  assert.equal(requests.length, before);
++
++  // Real change triggers debounced batch write scoped to physics namespace
++  await adapter.setItem('physics_trainer_progress_v1', '{"variantAnswers":{"1":"A"}}');
++  await adapter.flush();
++  assert.equal(requests.length, before + 1);
++  assert.equal(requests.at(-1)?.body.items[0].namespace, 'physics');
++  assert.equal(requests.at(-1)?.body.items[0].key, 'trainer_progress_v1');
++});
++
++test('ApiSqliteStorageAdapter works in SSR/Node without window', async () => {
++  const adapter = new ApiSqliteStorageAdapter({
++    getInitData: () => null,
++    fetchImpl: async () => new Response('[]', { status: 200 }),
++  });
++  assert.equal(await adapter.getItem('math_state_v2'), null);
++  await adapter.setItem('math_state_v2', '{"a":1}');
++  assert.equal(await adapter.getItem('math_state_v2'), '{"a":1}');
++  await adapter.removeItem('math_state_v2');
++  assert.equal(await adapter.getItem('math_state_v2'), null);
++});
+diff --git a/src/services/storageService.ts b/src/services/storageService.ts
+index 13990a7..f614c37 100644
+--- a/src/services/storageService.ts
++++ b/src/services/storageService.ts
+@@ -1,9 +1,9 @@
+ /**
+  * Hub-level storage service.
+  *
+- * Implements the «Strategy» pattern: two interchangeable backends —
+- * `'local'` (window.localStorage) and `'telegram'` (Telegram.WebApp.CloudStorage),
+- * with automatic fallback to `'local'` when Telegram is unavailable inside a TMA.
++ * Implements the «Strategy» pattern: `'api'` (SQLite + HTTP API via TMA initData),
++ * `'local'` (SSR-safe window.localStorage), and legacy `'telegram'` (CloudStorage,
++ * also reused for one-time chunk-aware migration).
+  *
+  * Both subject modules (`mathematics`, `physics`) consume storage exclusively through
+  * the `NmtStorageAdapter` contract, so this service only *wraps* their interfaces —
+@@ -20,7 +20,20 @@ const SAFE_CHUNK_BYTES = 3500;
+ const CLOUD_TIMEOUT_MS = 5000;
+ const CHUNK_SUFFIX = '__c';
+ 
+-export type StorageMode = 'local' | 'telegram';
++const MIGRATION_MARKER_KEY = 'migrated_from_cloud_v1';
++const DEFAULT_DEBOUNCE_MS = 300;
++const KEEPALIVE_MAX_BYTES = 60_000;
++const LEGACY_KEYS = [
++  'math_state_v2',
++  'nmt_math_lab_progress_v1',
++  'physics_templates_progress_v1',
++  'physics_trainer_progress_v1',
++  'physics_official_answers_v1',
++  'active_subject_v1',
++] as const;
++
++export type StorageMode = 'local' | 'telegram' | 'api';
++export type StorageNamespace = 'math' | 'physics' | 'shared';
+ 
+ /** Contract shared by both subject modules. */
+ export interface NmtStorageAdapter {
+@@ -180,28 +193,69 @@ function cloudRemoveRaw(cloud: any, fullKey: string): Promise<void> {
+ 
+ /* ---------------------------------------------------------- strategies */
+ 
++export function parseStorageKey(logicalKey: string): { namespace: StorageNamespace; key: string } {
++  if (logicalKey.startsWith('math_')) {
++    return { namespace: 'math', key: logicalKey.slice(5) };
++  }
++  if (logicalKey.startsWith('physics_')) {
++    return { namespace: 'physics', key: logicalKey.slice(8) };
++  }
++  if (logicalKey === 'nmt_math_lab_progress_v1') {
++    return { namespace: 'math', key: 'legacy_progress_v1' };
++  }
++  return { namespace: 'shared', key: logicalKey };
++}
++
++export function formatLogicalKey(namespace: StorageNamespace, key: string): string {
++  if (namespace === 'math') {
++    return key === 'legacy_progress_v1' ? 'nmt_math_lab_progress_v1' : `math_${key}`;
++  }
++  if (namespace === 'physics') return `physics_${key}`;
++  return key;
++}
++
++function safeLocalStorage(): Storage | null {
++  if (typeof window === 'undefined') return null;
++  try {
++    return window.localStorage ?? null;
++  } catch {
++    return null;
++  }
++}
++
++function getTelegramInitData(): string | null {
++  const raw = telegramWebApp()?.initData;
++  return typeof raw === 'string' && raw.length > 0 ? raw : null;
++}
++
+ class LocalStorageAdapter implements NmtStorageAdapter {
+   constructor(private readonly prefix: string) {}
+ 
+   getItem(key: string): string | null {
++    const ls = safeLocalStorage();
++    if (!ls) return null;
+     try {
+-      return window.localStorage.getItem(this.prefix + key);
++      return ls.getItem(this.prefix + key);
+     } catch {
+       return null;
+     }
+   }
+ 
+   setItem(key: string, value: string): void {
++    const ls = safeLocalStorage();
++    if (!ls) return;
+     try {
+-      window.localStorage.setItem(this.prefix + key, value);
++      ls.setItem(this.prefix + key, value);
+     } catch (err) {
+       console.warn('[storageService] localStorage write failed', key, err);
+     }
+   }
+ 
+   removeItem(key: string): void {
++    const ls = safeLocalStorage();
++    if (!ls) return;
+     try {
+-      window.localStorage.removeItem(this.prefix + key);
++      ls.removeItem(this.prefix + key);
+     } catch {
+       /* ignore */
+     }
+@@ -280,22 +334,280 @@ class TelegramCloudStorageAdapter implements NmtStorageAdapter {
+   }
+ }
+ 
++export interface ApiSqliteAdapterOptions {
++  prefix?: string;
++  baseUrl?: string;
++  debounceMs?: number;
++  fetchImpl?: typeof fetch;
++  getInitData?: () => string | null;
++  readLegacyCloudItem?: (fullKey: string) => Promise<string | null>;
++  readLegacyLocalItem?: (fullKey: string) => string | null;
++  onUnauthorized?: () => void;
++}
++
++export class ApiSqliteStorageAdapter implements NmtStorageAdapter {
++  private readonly prefix: string;
++  private readonly baseUrl: string;
++  private readonly debounceMs: number;
++  private readonly fetchImpl?: typeof fetch;
++  private readonly getInitData: () => string | null;
++  private readonly readLegacyCloudItem: (fullKey: string) => Promise<string | null>;
++  private readonly readLegacyLocalItem: (fullKey: string) => string | null;
++  private readonly onUnauthorized?: () => void;
++
++  private readonly cache = new Map<string, string>();
++  private readonly dirty = new Map<
++    string,
++    { namespace: StorageNamespace; key: string; value: string; updatedAt: number }
++  >();
++  private preloadPromise: Promise<void> | null = null;
++  private flushTimer: ReturnType<typeof setTimeout> | null = null;
++  private hydratedFromServer = false;
++
++  constructor(opts: ApiSqliteAdapterOptions = {}) {
++    this.prefix = opts.prefix ?? DEFAULT_STORAGE_PREFIX;
++    this.baseUrl = (opts.baseUrl ?? '').replace(/\/+$/, '');
++    this.debounceMs = opts.debounceMs ?? DEFAULT_DEBOUNCE_MS;
++    this.fetchImpl =
++      opts.fetchImpl ?? (typeof fetch === 'function' ? fetch.bind(globalThis) : undefined);
++    this.getInitData = opts.getInitData ?? getTelegramInitData;
++    this.onUnauthorized = opts.onUnauthorized;
++
++    const cloudReader = new TelegramCloudStorageAdapter('');
++    this.readLegacyCloudItem =
++      opts.readLegacyCloudItem ?? ((fullKey) => cloudReader.getItem(fullKey));
++    this.readLegacyLocalItem =
++      opts.readLegacyLocalItem ??
++      ((fullKey) => {
++        const ls = safeLocalStorage();
++        if (!ls) return null;
++        try {
++          return ls.getItem(fullKey);
++        } catch {
++          return null;
++        }
++      });
++
++    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
++      const flushNow = () => void this.flush(true);
++      window.addEventListener('pagehide', flushNow);
++      if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
++        document.addEventListener('visibilitychange', () => {
++          if (document.visibilityState === 'hidden') flushNow();
++        });
++      }
++    }
++  }
++
++  private headers(): Record<string, string> | null {
++    const initData = this.getInitData();
++    if (!initData) return null;
++    return {
++      Authorization: `tma ${initData}`,
++      'Content-Type': 'application/json',
++    };
++  }
++
++  private async ensurePreloaded(): Promise<void> {
++    if (!this.preloadPromise) {
++      this.preloadPromise = this.preload();
++    }
++    return this.preloadPromise;
++  }
++
++  private async preload(): Promise<void> {
++    const headers = this.headers();
++    if (!headers || !this.fetchImpl) return;
++
++    try {
++      const res = await this.fetchImpl(`${this.baseUrl}/api/storage`, { method: 'GET', headers });
++      if (res.status === 401) {
++        this.onUnauthorized?.();
++        return;
++      }
++      if (!res.ok) return;
++      const data = (await res.json()) as {
++        items?: Array<{ namespace: StorageNamespace; key: string; value: string }>;
++      };
++      for (const item of data.items ?? []) {
++        this.cache.set(formatLogicalKey(item.namespace, item.key), item.value);
++      }
++      this.hydratedFromServer = true;
++      if (!this.cache.has(MIGRATION_MARKER_KEY)) {
++        await this.migrateLegacyIfNeeded(headers);
++      }
++    } catch (err) {
++      console.warn('[storageService] api preload failed', err);
++    }
++  }
++
++  private async migrateLegacyIfNeeded(headers: Record<string, string>): Promise<void> {
++    if (!this.fetchImpl) return;
++    const items: Array<{ namespace: StorageNamespace; key: string; value: string; updatedAt: number }> = [];
++    const now = Date.now();
++
++    for (const logicalKey of LEGACY_KEYS) {
++      const target = parseStorageKey(logicalKey);
++      const candidates =
++        logicalKey === 'nmt_math_lab_progress_v1'
++          ? [this.prefix + logicalKey, logicalKey]
++          : [this.prefix + logicalKey];
++      let value: string | null = null;
++      for (const fullKey of candidates) {
++        value =
++          (await this.readLegacyCloudItem(fullKey).catch(() => null)) ??
++          this.readLegacyLocalItem(fullKey);
++        if (value !== null) break;
++      }
++      if (value !== null && !this.cache.has(logicalKey)) {
++        this.cache.set(logicalKey, value);
++        items.push({ namespace: target.namespace, key: target.key, value, updatedAt: now });
++      }
++    }
++
++    const markerValue = String(now);
++    this.cache.set(MIGRATION_MARKER_KEY, markerValue);
++    items.push({
++      namespace: 'shared',
++      key: MIGRATION_MARKER_KEY,
++      value: markerValue,
++      updatedAt: now,
++    });
++
++    try {
++      const res = await this.fetchImpl(`${this.baseUrl}/api/storage/batch`, {
++        method: 'POST',
++        headers,
++        body: JSON.stringify({ items, onlyIfMissing: true }),
++      });
++      if (res.status === 401) this.onUnauthorized?.();
++    } catch (err) {
++      console.warn('[storageService] legacy migration failed', err);
++    }
++  }
++
++  async getItem(key: string): Promise<string | null> {
++    await this.ensurePreloaded();
++    return this.cache.get(key) ?? null;
++  }
++
++  setItem(key: string, value: string): void {
++    // Deduplicates echo-writes (e.g. NmtMathTrainer persisting immediately after hydration).
++    if (this.cache.get(key) === value) return;
++    this.cache.set(key, value);
++    const { namespace, key: scopedKey } = parseStorageKey(key);
++    this.dirty.set(key, { namespace, key: scopedKey, value, updatedAt: Date.now() });
++    this.scheduleFlush();
++  }
++
++  async removeItem(key: string): Promise<void> {
++    this.cache.delete(key);
++    this.dirty.delete(key);
++    const headers = this.headers();
++    if (!headers || !this.fetchImpl) return;
++    const { namespace, key: scopedKey } = parseStorageKey(key);
++    try {
++      const res = await this.fetchImpl(
++        `${this.baseUrl}/api/storage/${encodeURIComponent(namespace)}/${encodeURIComponent(scopedKey)}`,
++        { method: 'DELETE', headers }
++      );
++      if (res.status === 401) this.onUnauthorized?.();
++    } catch (err) {
++      console.warn('[storageService] api removeItem failed', key, err);
++    }
++  }
++
++  private scheduleFlush(): void {
++    if (this.flushTimer !== null) return;
++    this.flushTimer = setTimeout(() => {
++      this.flushTimer = null;
++      void this.flush(false);
++    }, this.debounceMs);
++  }
++
++  async flush(keepalive = false): Promise<void> {
++    if (this.flushTimer !== null) {
++      clearTimeout(this.flushTimer);
++      this.flushTimer = null;
++    }
++    if (this.dirty.size === 0) return;
++    const headers = this.headers();
++    if (!headers || !this.fetchImpl) return;
++
++    const entries = [...this.dirty.entries()];
++    const payload = JSON.stringify({ items: entries.map(([, item]) => item) });
++    this.dirty.clear();
++
++    try {
++      const canKeepalive = keepalive && utf8ByteLength(payload) <= KEEPALIVE_MAX_BYTES;
++      const res = await this.fetchImpl(`${this.baseUrl}/api/storage/batch`, {
++        method: 'POST',
++        headers,
++        body: payload,
++        keepalive: canKeepalive,
++      });
++      if (res.status === 401) {
++        this.onUnauthorized?.();
++        return;
++      }
++      if (!res.ok) {
++        for (const [k, item] of entries) {
++          if (!this.dirty.has(k)) this.dirty.set(k, item);
++        }
++      }
++    } catch (err) {
++      for (const [k, item] of entries) {
++        if (!this.dirty.has(k)) this.dirty.set(k, item);
++      }
++      console.warn('[storageService] api batch flush failed', err);
++    }
++  }
++
++  isHydrated(): boolean {
++    return this.hydratedFromServer;
++  }
++}
++
+ /* -------------------------------------------------------------- service */
+ 
+ export class StorageService implements NmtStorageAdapter {
+   private mode: StorageMode;
+   private readonly prefix: string;
++  private readonly localAdapter: LocalStorageAdapter;
++  private readonly telegramAdapter: TelegramCloudStorageAdapter;
++  private readonly apiAdapter: ApiSqliteStorageAdapter;
+ 
+   constructor(opts: { mode?: StorageMode; prefix?: string } = {}) {
+     this.prefix = opts.prefix ?? DEFAULT_STORAGE_PREFIX;
+-    const requested = opts.mode ?? (this.isTelegramAvailable() ? 'telegram' : 'local');
+-    this.mode = requested === 'telegram' && !this.isTelegramAvailable() ? 'local' : requested;
++    this.localAdapter = new LocalStorageAdapter(this.prefix);
++    this.telegramAdapter = new TelegramCloudStorageAdapter(this.prefix);
++    this.apiAdapter = new ApiSqliteStorageAdapter({
++      prefix: this.prefix,
++      onUnauthorized: () => {
++        if (this.mode === 'api') {
++          console.warn('[storageService] api auth rejected; falling back to local');
++          this.mode = 'local';
++        }
++      },
++    });
++
++    const requested = opts.mode ?? (this.isApiAvailable() ? 'api' : 'local');
++    if (requested === 'api' && !this.isApiAvailable()) {
++      this.mode = 'local';
++    } else if (requested === 'telegram' && !this.isTelegramAvailable()) {
++      this.mode = 'local';
++    } else {
++      this.mode = requested;
++    }
+ 
+     if (opts.mode === 'telegram' && this.mode !== 'telegram') {
+       console.warn('[storageService] telegram mode requested but unavailable; falling back to local');
+     }
++    if (opts.mode === 'api' && this.mode !== 'api') {
++      console.warn('[storageService] api mode requested without initData; falling back to local');
++    }
+     console.log(
+-      `[storageService] initialized mode=${this.mode} telegramAvailable=${this.isTelegramAvailable()}`
++      `[storageService] initialized mode=${this.mode} apiAvailable=${this.isApiAvailable()} telegramAvailable=${this.isTelegramAvailable()}`
+     );
+   }
+ 
+@@ -305,6 +617,10 @@ export class StorageService implements NmtStorageAdapter {
+ 
+   setStorageMode(next: StorageMode): void {
+     if (next === this.mode) return;
++    if (next === 'api' && !this.isApiAvailable()) {
++      console.warn('[storageService] cannot switch to api: initData unavailable');
++      return;
++    }
+     if (next === 'telegram' && !this.isTelegramAvailable()) {
+       console.warn('[storageService] cannot switch to telegram: unavailable');
+       return;
+@@ -313,6 +629,10 @@ export class StorageService implements NmtStorageAdapter {
+     this.mode = next;
+   }
+ 
++  isApiAvailable(): boolean {
++    return Boolean(getTelegramInitData());
++  }
++
+   isTelegramAvailable(): boolean {
+     const tg = telegramWebApp();
+     if (!tg?.CloudStorage) return false;
+@@ -324,9 +644,9 @@ export class StorageService implements NmtStorageAdapter {
+   }
+ 
+   private adapter(): NmtStorageAdapter {
+-    return this.mode === 'telegram'
+-      ? new TelegramCloudStorageAdapter(this.prefix)
+-      : new LocalStorageAdapter(this.prefix);
++    if (this.mode === 'api') return this.apiAdapter;
++    if (this.mode === 'telegram') return this.telegramAdapter;
++    return this.localAdapter;
+   }
+ 
+   getItem = (key: string): string | null | Promise<string | null> => {
+@@ -342,12 +662,18 @@ export class StorageService implements NmtStorageAdapter {
+     return adapter.removeItem ? adapter.removeItem(key) : undefined;
+   };
+ 
++  flush = (): Promise<void> => {
++    return this.mode === 'api' ? this.apiAdapter.flush(false) : Promise.resolve();
++  };
++
+   /** Number of localStorage keys living under this service prefix (fallback meter). */
+   keyCount(): number {
++    const ls = safeLocalStorage();
++    if (!ls) return 0;
+     try {
+       let count = 0;
+-      for (let i = 0; i < window.localStorage.length; i++) {
+-        const k = window.localStorage.key(i);
++      for (let i = 0; i < ls.length; i++) {
++        const k = ls.key(i);
+         if (k && k.startsWith(this.prefix)) count += 1;
+       }
+       return count;
+@@ -363,7 +689,7 @@ export const storageService = new StorageService();
+ /** Build an adapter bound to the current mode (drop-in for module props). */
+ export function createStorageAdapter(mode?: StorageMode): NmtStorageAdapter {
+   const resolvedMode = mode ?? storageService.getStorageMode();
+-  return resolvedMode === 'telegram'
+-    ? new TelegramCloudStorageAdapter(DEFAULT_STORAGE_PREFIX)
+-    : new LocalStorageAdapter(DEFAULT_STORAGE_PREFIX);
++  if (resolvedMode === 'api') return new ApiSqliteStorageAdapter({ prefix: DEFAULT_STORAGE_PREFIX });
++  if (resolvedMode === 'telegram') return new TelegramCloudStorageAdapter(DEFAULT_STORAGE_PREFIX);
++  return new LocalStorageAdapter(DEFAULT_STORAGE_PREFIX);
+ }
+diff --git a/tsconfig.json b/tsconfig.json
+index bab454b..6df4682 100644
+--- a/tsconfig.json
++++ b/tsconfig.json
+@@ -23,7 +23,8 @@
+   "include": [
+     "src",
+     "mathematics/src",
+-    "physics/src"
++    "physics/src",
++    "server.ts"
+   ],
+   "exclude": [
+     "dist",

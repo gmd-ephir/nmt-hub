@@ -10,6 +10,7 @@
 - **Hash‑based subject routing** (`#math` / `#physics`) persisted via `localStorage`.
 - **Multi‑subject public plugin** (`vite.config.ts`) — `nmt-hub-multi-public` loads `mathematics/public` & `physics/public` on‑demand.
 - **Memory Bank skeleton** — `projectbrief.md`, `systemPatterns.md`, `activeContext.md` created.
+- **SQLite + HTTP API storage layer** — `server.ts` (`better-sqlite3`, HMAC-SHA256 `initData` auth, `user_id` + `namespace` isolation), ізоморфний `ApiSqliteStorageAdapter` з кешем, дедуплікацією записів і міграцією з `CloudStorage`/`localStorage`; `src/App.tsx` переведено на `storageService`; додано `src/services/storageService.test.ts`.
 
 ## 🔄 In Progress
 
@@ -26,6 +27,7 @@
 
 ## ⏳ Next Steps
 
+- Запустити `npm run lint`, `npm run build` і тести адаптера після застосування патчів у репозиторії.
 - Write unit tests for `storageService` (`npm run lint` + `tsc --noEmit` compatibility).
 - Run `npm run build` to verify no type errors.
 - Add Telegram `BackButton` handler.

@@ -23,7 +23,8 @@
   "include": [
     "src",
     "mathematics/src",
-    "physics/src"
+    "physics/src",
+    "server.ts"
   ],
   "exclude": [
     "dist",

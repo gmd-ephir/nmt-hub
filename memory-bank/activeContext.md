@@ -1,7 +1,7 @@
 # Active Context
 
 ## 1. Поточний фокус
-Адаптація «НМТ Хаб» під Telegram Mini App (TMA) та інтеграція Telegram CloudStorage як окремого режиму збереження прогресу за патерном «Стратегія», без порушення ізоморфізму предметних модулів.
+Міграція шару збереження «НМТ Хаб» із Telegram CloudStorage на SQLite + HTTP API (`server.ts`) зі збереженням ізоморфізму модулів `mathematics` та `physics`.
 
 ## 2. Нещодавно завершені кроки
 - Ініціалізовано кореневий проєкт хабу з єдиною збіркою на базі Vite 8 + React 19 + Tailwind CSS v4.
@@ -26,4 +26,6 @@
 4. **Навігація (Telegram `BackButton`)**:
    - Підключити `WebApp.BackButton` для повернення з дочірніх розділів/тестів на головний екран хабу.
 5. **Валідація**:
-   - Перевірка типізації `npm run lint` та фінальна збірка `npm run build`.
+   - Задати `TELEGRAM_BOT_TOKEN` у `.env` (не в репозиторії).
+   - Запустити `npm run lint`, `npm run build` та `npx tsx --test src/services/storageService.test.ts`.
+   - Перевірити одноразову міграцію з `CloudStorage` на реальному Telegram акаунті.

@@ -17,14 +17,17 @@
   Будь-яка інтеграція нових сховищ (включно з Telegram CloudStorage) реалізується через реалізацію цього адаптера на рівні хабу (`src/services/storageService.ts`).
 
 ## 2. Патерн «Стратегія» для персистентності (`storageService.ts`)
-Хаб підтримує два взаємозамінні бекенди збереження:
-1. **`'local'` (LocalStorageStrategy)**:
-   - Стандартне збереження у `window.localStorage`.
-   - Застосовується поза Telegram або за явним вибором користувача.
-2. **`'telegram'` (TelegramCloudStorageStrategy)**:
-   - Збереження у `Telegram.WebApp.CloudStorage`.
-   - За замовчуванням активується всередині Telegram TMA (`window.Telegram?.WebApp?.initData`).
-   - Якщо Telegram недоступний, відбувається автоматичний fallback на `'local'` із попередженням.
+Хаб підтримує три взаємозамінні бекенди збереження через спільний `NmtStorageAdapter`:
+1. **`'api'` (ApiSqliteStorageAdapter — основний у Telegram TMA)**:
+   - Збереження у серверний SQLite (`server.ts`, `better-sqlite3`, WAL) через `/api/storage`.
+   - Ізоляція рядків по `(user_id, namespace, key)`, де `user_id` береться з криптографічно валідованого `initData` (HMAC-SHA256), а `namespace ∈ {'math', 'physics', 'shared'}`.
+   - In-memory `Map` кеш, дедуплікація ідентичних echo-записів, debounced batch flush (`POST /api/storage/batch`), одноразова ідемпотентна міграція старих даних із `CloudStorage`/`localStorage`.
+   - При `401` або відсутності `initData` — автоматичний fallback на `'local'`.
+2. **`'local'` (LocalStorageAdapter)**:
+   - SSR/Node-безпечне збереження у `window.localStorage`.
+   - Застосовується поза Telegram або як fallback.
+3. **`'telegram'` (TelegramCloudStorageAdapter — legacy)**:
+   - Збережено для сумісності та chunk-aware читання при міграції старих даних.
 
 ### Ліміти Telegram CloudStorage (ЖОРСТКЕ ОБМЕЖЕННЯ)
 - **Максимум ключів**: 1024 ключі.

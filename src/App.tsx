@@ -13,7 +13,7 @@ import {
 import { storageService } from './services/storageService';
 
 type SubjectTab = 'math' | 'physics';
-const ACTIVE_TAB_KEY = 'nmt_hub_active_subject_v1';
+const ACTIVE_TAB_KEY = 'active_subject_v1';
 
 const MATH_TABS: { id: NmtTabId; label: string }[] = [
   { id: 'trainer', label: 'Тренажер' },
@@ -37,12 +37,6 @@ function getInitialSubject(): SubjectTab {
   if (typeof window === 'undefined') return 'math';
   const hash = window.location.hash.replace('#', '').toLowerCase();
   if (hash === 'physics' || hash === 'math') return hash;
-  try {
-    const saved = window.localStorage.getItem(ACTIVE_TAB_KEY);
-    if (saved === 'physics' || saved === 'math') return saved;
-  } catch {
-    // ignore
-  }
   return 'math';
 }
 
@@ -56,14 +50,25 @@ export default function App() {
   const selectSubject = useCallback((next: SubjectTab) => {
     setSubject(next);
     if (typeof window === 'undefined') return;
-    try {
-      window.localStorage.setItem(ACTIVE_TAB_KEY, next);
-    } catch {
-      // ignore
-    }
+    void storageService.setItem(ACTIVE_TAB_KEY, next);
     if (window.location.hash !== `#${next}`) {
       window.history.replaceState(null, '', `#${next}`);
     }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const hash = window.location.hash.replace('#', '').toLowerCase();
+    if (hash === 'physics' || hash === 'math') return;
+    let cancelled = false;
+    Promise.resolve(storageService.getItem(ACTIVE_TAB_KEY))
+      .then((saved) => {
+        if (!cancelled && (saved === 'physics' || saved === 'math')) setSubject(saved);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
