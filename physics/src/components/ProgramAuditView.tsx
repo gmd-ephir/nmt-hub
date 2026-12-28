@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import {
-  AlertCircle,
   AlertTriangle,
   ArrowUpRight,
   CheckCircle2,
@@ -16,6 +15,14 @@ interface ProgramAuditViewProps {
   coveragePct: number;
   onOpenTemplate: (templateId: string) => void;
 }
+
+const SECTION_BADGES: Record<SectionId, string> = {
+  mechanics: 'border-blue-200 bg-blue-50 text-blue-800',
+  molecular: 'border-amber-200 bg-amber-50 text-amber-800',
+  electro: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+  waves_optics: 'border-violet-200 bg-violet-50 text-violet-800',
+  quantum_relativity: 'border-red-200 bg-red-50 text-red-800',
+};
 
 function pluralBlindSpots(n: number): string {
   const mod10 = n % 10;
@@ -50,6 +57,8 @@ export function ProgramAuditView({
     'all' | 'covered' | 'partial' | 'blind_spot'
   >('all');
 
+  const onlyGaps = statusFilter === 'blind_spot';
+
   const filtered = useMemo(
     () =>
       items.filter((i) => {
@@ -69,205 +78,172 @@ export function ProgramAuditView({
   }, [filtered]);
 
   return (
-    <div className="space-y-5">
-      {/* Summary Strip */}
-      <div className="bg-white border border-[#E2E6EC] rounded-xl grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-[#E2E6EC]">
-        <div className="px-5 py-4">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Покриття програми
-          </div>
-          <div className="font-display tabular-nums text-[28px] font-bold leading-none tracking-tight text-slate-900 mt-1.5">
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-4">
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <div className="text-xs text-slate-500">Теми програми НМТ</div>
+          <div className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">
             {coveragePct}%
           </div>
-          <div className="text-xs text-slate-500 mt-1.5">
-            Наказ МОН № 696 від 26.06.2018
+          <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+            {coveredCount + partialCount}/{items.length} з задачами
           </div>
         </div>
-        <div className="px-5 py-4">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-            Закрито шаблонами
-          </div>
-          <div className="font-display tabular-nums text-[28px] font-bold leading-none tracking-tight text-emerald-700 mt-1.5">
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
+          <div className="text-xs text-emerald-700">Закриті підтеми</div>
+          <div className="mt-1 text-2xl font-bold text-emerald-800 tabular-nums">
             {coveredCount}
           </div>
-          <div className="text-xs text-slate-500 mt-1.5">
-            регулярні завдання (3+ появи)
+          <div className="mt-0.5 text-[11px] text-emerald-700/80">
+            рідкі: {partialCount}
           </div>
         </div>
-        <div className="px-5 py-4">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
-            Слабке покриття
-          </div>
-          <div className="font-display tabular-nums text-[28px] font-bold leading-none tracking-tight text-amber-700 mt-1.5">
-            {partialCount}
-          </div>
-          <div className="text-xs text-slate-500 mt-1.5">
-            поодинокі задачі (1–2 появи)
-          </div>
-        </div>
-        <div className="px-5 py-4">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-red-700">
-            Білі плями
-          </div>
-          <div className="font-display tabular-nums text-[28px] font-bold leading-none tracking-tight text-red-700 mt-1.5">
+        <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4">
+          <div className="text-xs text-amber-800">«Білі плями»</div>
+          <div className="mt-1 text-2xl font-bold text-amber-900 tabular-nums">
             {blindSpotCount}
           </div>
-          <div className="text-xs text-slate-500 mt-1.5">
-            не траплялися в 2007–2026 рр.
+          <div className="mt-0.5 text-[11px] text-amber-800/80">
+            не було в 2007–2026 рр.
           </div>
         </div>
-      </div>
-
-      {/* Filter Bar */}
-      <div className="bg-white border border-[#E2E6EC] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-col justify-center gap-2 rounded-xl border border-slate-200 bg-white p-4">
+          <button
+            type="button"
+            onClick={() => setStatusFilter(onlyGaps ? 'all' : 'blind_spot')}
+            className={`w-full rounded-lg border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+              onlyGaps
+                ? 'border-amber-500 bg-amber-50 text-amber-900'
+                : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            {onlyGaps ? 'Показати всі теми' : 'Лише з «білими плямами»'}
+          </button>
           <select
             value={sectionFilter}
             onChange={(e) =>
               setSectionFilter(e.target.value as 'all' | SectionId)
             }
-            className="min-h-[40px] px-3 py-1.5 text-[13px] font-medium border border-[#E2E6EC] rounded-lg bg-white text-slate-700 w-full sm:w-auto"
+            aria-label="Розділ програми"
+            className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
           >
-            <option value="all">Усі 5 розділів програми</option>
+            <option value="all">Усі розділи</option>
             {SECTIONS.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.shortLabel}
               </option>
             ))}
           </select>
-
-          <div className="inline-flex flex-wrap rounded-lg border border-[#E2E6EC] p-0.5 bg-slate-50 max-w-full">
-            {(
-              [
-                ['all', `Усі (${items.length})`],
-                ['covered', `Закриті (${coveredCount})`],
-                ['partial', `Рідкі (${partialCount})`],
-                ['blind_spot', `Білі плями (${blindSpotCount})`],
-              ] as const
-            ).map(([val, label]) => (
-              <button
-                key={val}
-                type="button"
-                onClick={() => setStatusFilter(val)}
-                className={`min-h-[36px] px-3 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
-                  statusFilter === val
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="text-xs text-slate-500">
-          Клік по шаблону відкриє його розбір і формули
         </div>
       </div>
 
-      {/* Grouped Program Sections */}
-      <div className="space-y-4">
-        {grouped.map(({ section, rows }) => (
-          <div
-            key={section.id}
-            className="bg-white border border-[#E2E6EC] rounded-xl overflow-hidden"
-          >
-            <div className="px-5 py-3.5 bg-slate-50/80 border-b border-[#E2E6EC] flex items-center justify-between">
-              <h3 className="font-display text-[15px] font-bold text-slate-900">
-                {section.order}. {section.label}
-              </h3>
-              <span className="font-mono-tabular text-xs text-slate-500">
-                {(() => {
-                  const gaps = rows.filter((r) => r.status === 'blind_spot').length;
-                  return gaps > 0 ? pluralBlindSpots(gaps) : 'усі підтеми покрито';
-                })()}
-              </span>
-            </div>
-
-            <div className="divide-y divide-slate-100">
-              {rows.map((item) => (
-                <div
-                  key={item.topic.id}
-                  className={`px-5 py-4 flex flex-col lg:flex-row lg:items-start gap-4 ${
-                    item.status === 'blind_spot' ? 'bg-red-50/25' : ''
-                  }`}
-                >
-                  <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                      <span className="font-mono-tabular font-medium">
-                        {item.topic.id}
-                      </span>
-                      <span>·</span>
-                      <span>{item.topic.subblock}</span>
-                    </div>
-                    <div className="font-semibold text-[14px] text-slate-900 mt-0.5">
-                      {item.topic.title}
-                    </div>
-                    <p className="text-[12.5px] text-slate-600 mt-1 leading-relaxed">
-                      {item.topic.blindSpotReason ? (
-                        <>
-                          <span className="font-semibold text-red-800">
-                            Чому біла пляма:{' '}
-                          </span>
-                          {item.topic.blindSpotReason}
-                        </>
-                      ) : (
-                        item.topic.requirements
-                      )}
-                    </p>
-
-                    {item.templateIds.length > 0 && (
-                      <div className="mt-2.5 flex flex-wrap gap-1.5">
-                        {item.templateIds.map((tid) => {
-                          const tpl = TEMPLATE_MAP[tid];
-                          return (
-                            <button
-                              key={tid}
-                              type="button"
-                              onClick={() => onOpenTemplate(tid)}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[#E2E6EC] bg-white hover:border-[#1D4ED8] hover:text-[#1D4ED8] text-[11.5px] font-medium text-slate-700 transition-colors"
-                              title={tpl?.title}
-                            >
-                              <span className="font-mono-tabular font-semibold">
-                                {tid}
-                              </span>
-                              <ArrowUpRight className="w-3 h-3" />
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="shrink-0 flex lg:flex-col items-center lg:items-end gap-2">
-                    {item.status === 'covered' ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        Закрито
-                      </span>
-                    ) : item.status === 'partial' ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-md bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
-                        <AlertTriangle className="w-3.5 h-3.5" />
-                        Слабке покриття
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-md bg-red-50 text-red-700 border border-red-200 whitespace-nowrap">
-                        <AlertCircle className="w-3.5 h-3.5" />
-                        Біла пляма
-                      </span>
-                    )}
-                    <span className="font-mono-tabular text-xs text-slate-500">
-                      {item.appearanceCount > 0
-                        ? `${pluralAppearances(item.appearanceCount)} · ${item.templateIds.length} шабл.`
-                        : '0 появ у тестах'}
+      <div className="space-y-3">
+        {grouped.map(({ section, rows }) => {
+          const gaps = rows.filter((r) => r.status === 'blind_spot').length;
+          const totalAppearances = rows.reduce((s, r) => s + r.appearanceCount, 0);
+          return (
+            <div
+              key={section.id}
+              className="rounded-xl border border-slate-200 bg-white p-4 space-y-3"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className={`rounded border px-2 py-0.5 text-[11px] font-medium ${SECTION_BADGES[section.id]}`}>
+                      {section.shortLabel}
+                    </span>
+                    <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 tabular-nums">
+                      {rows.length} тем · {totalAppearances} появ
                     </span>
                   </div>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    {section.order}. {section.label}
+                  </h3>
                 </div>
-              ))}
+                <span className="shrink-0 rounded border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600 tabular-nums">
+                  {gaps > 0 ? pluralBlindSpots(gaps) : 'усі підтеми покрито'}
+                </span>
+              </div>
+
+              <ul className="space-y-1.5">
+                {rows.map((item) => {
+                  const isGap = item.status === 'blind_spot';
+                  const isPartial = item.status === 'partial';
+                  return (
+                    <li
+                      key={item.topic.id}
+                      className={`flex flex-wrap items-start justify-between gap-2 rounded-lg border px-3 py-2 text-xs ${
+                        isGap || isPartial
+                          ? 'border-amber-200 bg-amber-50/70 text-amber-950'
+                          : 'border-slate-100 bg-slate-50/70 text-slate-800'
+                      }`}
+                    >
+                      <div className="flex min-w-0 flex-1 items-start gap-2">
+                        {isGap || isPartial ? (
+                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
+                        ) : (
+                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                        )}
+                        <div className="min-w-0 space-y-1">
+                          <div className="leading-snug font-semibold text-slate-900">
+                            <span className="mr-1.5 font-mono text-[11px] font-medium text-slate-500">
+                              {item.topic.id}
+                            </span>
+                            {item.topic.title}
+                          </div>
+                          <div className="text-[11px] text-slate-600 leading-snug">
+                            {item.topic.blindSpotReason ? (
+                              <>
+                                <span className="font-semibold text-amber-900">
+                                  Чому біла пляма:{' '}
+                                </span>
+                                {item.topic.blindSpotReason}
+                              </>
+                            ) : (
+                              item.topic.requirements
+                            )}
+                          </div>
+                          {item.templateIds.length > 0 && (
+                            <div className="flex flex-wrap gap-1 pt-0.5">
+                              {item.templateIds.map((tid) => {
+                                const tpl = TEMPLATE_MAP[tid];
+                                return (
+                                  <button
+                                    key={tid}
+                                    type="button"
+                                    onClick={() => onOpenTemplate(tid)}
+                                    title={tpl?.title}
+                                    className="inline-flex items-center gap-0.5 rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 hover:border-blue-400 hover:text-blue-700 cursor-pointer"
+                                  >
+                                    {tid}
+                                    <ArrowUpRight className="h-2.5 w-2.5" />
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+                          isGap || isPartial
+                            ? 'bg-amber-200/70 text-amber-950'
+                            : 'border border-slate-200 bg-white text-slate-600'
+                        }`}
+                      >
+                        {isGap
+                          ? 'Біла пляма'
+                          : isPartial
+                            ? `Рідка · ${pluralAppearances(item.appearanceCount)}`
+                            : `${pluralAppearances(item.appearanceCount)} · ${item.templateIds.length} шабл.`}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

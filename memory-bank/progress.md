@@ -11,6 +11,7 @@
 - **Multi‑subject public plugin** (`vite.config.ts`) — `nmt-hub-multi-public` loads `mathematics/public` & `physics/public` on‑demand.
 - **Memory Bank skeleton** — `projectbrief.md`, `systemPatterns.md`, `activeContext.md` created.
 - **SQLite + HTTP API storage layer** — `server.ts` (`better-sqlite3`, HMAC-SHA256 `initData` auth, `user_id` + `namespace` isolation), ізоморфний `ApiSqliteStorageAdapter` з кешем, дедуплікацією записів і міграцією з `CloudStorage`/`localStorage`; `src/App.tsx` переведено на `storageService`; додано `src/services/storageService.test.ts`.
+- **Physics UI unified 1:1 with Mathematics (styles + layout)** — CSS-токени в `src/index.css` + `physics/src/index.css`, порядок і назви вкладок у `src/App.tsx` (`Тренажер`, `Шаблони`, `Трекер`, `Аудит`, `Тренди`, `Огляд`, дефолт `trainer`), приховано дубльований `<h1>`-блок у `NmtPhysicsModule.tsx` при `embedded={true}` та перебудовано макети `TrainerView`, `OverviewView`, `ProgramAuditView`, `TemplatesView`, `TrackerView`, `TrendsView` 1-в-1 під `mathematics/` без змін логіки й без редагування `mathematics/`.
 
 ## 🔄 In Progress
 

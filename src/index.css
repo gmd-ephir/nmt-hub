@@ -137,3 +137,50 @@
 .animate-reveal {
   animation: fadeInUp 0.18s ease-out both;
 }
+
+/* Unify Physics UI tokens 1:1 with Mathematics without touching mathematics/ or physics logic */
+[aria-label="Модуль Фізики"] {
+  --font-display: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-sans);
+  background-color: #f8fafc;
+}
+
+[aria-label="Модуль Фізики"] h1,
+[aria-label="Модуль Фізики"] h2,
+[aria-label="Модуль Фізики"] h3,
+[aria-label="Модуль Фізики"] .font-display {
+  font-family: var(--font-sans);
+}
+
+[aria-label="Модуль Фізики"] .border-\[\#E2E6EC\] {
+  border-color: #e2e8f0;
+}
+
+[aria-label="Модуль Фізики"] .bg-\[\#E2E6EC\] {
+  background-color: #e2e8f0;
+}
+
+[aria-label="Модуль Фізики"] .divide-\[\#E2E6EC\] > :not(:first-child) {
+  border-color: #e2e8f0;
+}
+
+[aria-label="Модуль Фізики"] .bg-\[\#1D4ED8\] {
+  background-color: #1d4ed8;
+}
+
+[aria-label="Модуль Фізики"] .hover\:bg-\[\#1E40AF\]:hover {
+  background-color: #1e40af;
+}
+
+[aria-label="Модуль Фізики"] .text-\[\#1D4ED8\] {
+  color: #1d4ed8;
+}
+
+[aria-label="Модуль Фізики"] .border-\[\#1D4ED8\] {
+  border-color: #1d4ed8;
+}
+
+[aria-label="Модуль Фізики"] button {
+  cursor: pointer;
+}

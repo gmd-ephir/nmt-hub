@@ -91,10 +91,10 @@ export function TrendsView({ analytics, onOpenTemplate }: TrendsViewProps) {
       {/* 1. Automatic Insights Strip (3 Cards) */}
       <section
         aria-label="Автоматичні інсайти"
-        className="grid grid-cols-1 lg:grid-cols-3 gap-5"
+        className="grid gap-3 md:grid-cols-3"
       >
         {/* Card 1: Longest Hibernation */}
-        <article className="bg-white border border-[#E2E6EC] rounded-xl p-5 flex flex-col justify-between">
+        <article className="rounded-xl border border-amber-200 bg-amber-50/50 p-4 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between gap-2 text-[11.5px] font-semibold uppercase tracking-wider text-slate-400">
               <span>Найдовша «сплячка»</span>
@@ -169,7 +169,7 @@ export function TrendsView({ analytics, onOpenTemplate }: TrendsViewProps) {
         </article>
 
         {/* Card 2: Masking King */}
-        <article className="bg-white border border-[#E2E6EC] rounded-xl p-5 flex flex-col justify-between">
+        <article className="rounded-xl border border-blue-200 bg-blue-50/50 p-4 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between gap-2 text-[11.5px] font-semibold uppercase tracking-wider text-slate-400">
               <span>Король маскування</span>
@@ -243,7 +243,7 @@ export function TrendsView({ analytics, onOpenTemplate }: TrendsViewProps) {
         </article>
 
         {/* Card 3: Archive Ghosts (2023–2026) */}
-        <article className="bg-white border border-[#E2E6EC] rounded-xl p-5 flex flex-col justify-between">
+        <article className="rounded-xl border border-violet-200 bg-violet-50/50 p-4 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between gap-2 text-[11.5px] font-semibold uppercase tracking-wider text-slate-400">
               <span>«Архівні примари» (2023–2026)</span>

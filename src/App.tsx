@@ -25,12 +25,12 @@ const MATH_TABS: { id: NmtTabId; label: string }[] = [
 ];
 
 const PHYSICS_TABS: { id: NmtPhysicsTab; label: string }[] = [
-  { id: 'overview', label: 'Огляд' },
   { id: 'trainer', label: 'Тренажер' },
-  { id: 'tracker', label: 'Трекери' },
   { id: 'templates', label: 'Шаблони' },
-  { id: 'program', label: 'Програма' },
+  { id: 'tracker', label: 'Трекер' },
+  { id: 'program', label: 'Аудит' },
   { id: 'trends', label: 'Тренди' },
+  { id: 'overview', label: 'Огляд' },
 ];
 
 function getInitialSubject(): SubjectTab {
@@ -43,7 +43,7 @@ function getInitialSubject(): SubjectTab {
 export default function App() {
   const [subject, setSubject] = useState<SubjectTab>(getInitialSubject);
   const [mathTab, setMathTab] = useState<NmtTabId>('trainer');
-  const [physicsTab, setPhysicsTab] = useState<NmtPhysicsTab>('overview');
+  const [physicsTab, setPhysicsTab] = useState<NmtPhysicsTab>('trainer');
   const [mathStats, setMathStats] = useState({ completed: 0, attempts: 0 });
   const [physStats, setPhysStats] = useState({ completed: 0, total: 45, accuracy: 0 });
 

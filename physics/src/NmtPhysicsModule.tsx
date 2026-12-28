@@ -572,7 +572,8 @@ export function NmtPhysicsModule({
 
       {/* Main Content */}
       <main className="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-7">
-        {/* Compact View Heading */}
+        {/* Compact View Heading (hidden in embedded hub mode to match Mathematics) */}
+        {!embedded && (
         <div className="mb-5 sm:mb-6">
           <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             {activeTab === 'overview' && 'Огляд підготовки та прогноз насичення'}
@@ -597,6 +598,7 @@ export function NmtPhysicsModule({
               'Динамічна аналітика «сплячок» шаблонів, декорацій, еволюції розділів та структури завдань НМТ №1–20.'}
           </p>
         </div>
+        )}
 
         {!hydrated ? (
           <div className="bg-white border border-[#E2E6EC] rounded-xl p-10 text-center text-sm text-slate-500">

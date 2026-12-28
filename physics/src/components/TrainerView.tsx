@@ -589,172 +589,87 @@ export function TrainerView({
     : false;
 
   return (
-    <div className="space-y-5">
-      {/* Compact KPI Strip */}
-      <div className="bg-[#E2E6EC] border border-[#E2E6EC] rounded-xl overflow-hidden grid grid-cols-2 lg:grid-cols-4 gap-px">
-        <div className="bg-white px-4 sm:px-5 py-3.5 sm:py-4">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Бали та серія
-          </div>
-          <div className="mt-1.5 flex flex-wrap items-baseline gap-2">
-            <span className="font-display tabular-nums text-[24px] sm:text-[26px] font-bold text-slate-900 leading-none tracking-tight">
-              {progress.score}
-            </span>
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 tabular-nums">
-              <Flame className="w-3.5 h-3.5" />
-              {progress.streak} поспіль
-            </span>
-          </div>
-          <div className="mt-1 text-xs text-slate-500 tabular-nums">
-            Рекорд серії: {progress.bestStreak}
-          </div>
-        </div>
-
-        <div className="bg-white px-4 sm:px-5 py-3.5 sm:py-4">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Точність відповідей
-          </div>
-          <div className="mt-1.5 flex flex-wrap items-baseline gap-2">
-            <span className="font-display tabular-nums text-[24px] sm:text-[26px] font-bold text-[#1D4ED8] leading-none tracking-tight">
-              {progress.totalAnswered > 0 ? `${summary.overallAccuracy}%` : '—'}
-            </span>
-            <span className="text-xs text-slate-500 tabular-nums">
-              {progress.totalCorrect}/{progress.totalAnswered} вірно
-            </span>
-          </div>
-          <div className="mt-1 text-xs text-slate-500 tabular-nums">
-            Офіційні: {ALL_ARCHIVE_TASKS.length} · Тренувальні: {tasks.length}
-          </div>
-        </div>
-
-        <div className="bg-white px-4 sm:px-5 py-3.5 sm:py-4">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Охоплення тренажером
-          </div>
-          <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="font-display tabular-nums text-[24px] sm:text-[26px] font-bold text-slate-900 leading-none tracking-tight">
-              {summary.practicedTemplatesCount}
-              <span className="text-base font-semibold text-slate-400 ml-0.5">
-                /{templates.length}
-              </span>
-            </span>
-          </div>
-          <div className="mt-1 text-xs text-slate-500 tabular-nums">
-            Слабких (&lt;75%): {summary.weakTemplatesCount} · Нових:{' '}
-            {summary.unfamiliarTemplatesCount}
-          </div>
-        </div>
-
-        <div className="bg-white px-4 sm:px-5 py-3.5 sm:py-4 flex flex-col justify-between">
-          <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Синхронізація
-            </div>
-            <div className="mt-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-slate-800">
-              {storageLabel ? (
-                <>
-                  <Cloud className="w-4 h-4 text-[#1D4ED8] shrink-0" />
-                  <span>{storageLabel}</span>
-                </>
-              ) : telegramCloudActive ? (
-                <>
-                  <Cloud className="w-4 h-4 text-[#1D4ED8] shrink-0" />
-                  <span>Telegram Cloud</span>
-                </>
-              ) : (
-                <>
-                  <HardDrive className="w-4 h-4 text-slate-500 shrink-0" />
-                  <span>Локально (браузер)</span>
-                </>
-              )}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              onResetTrainer();
-              setOfficialAnswers({});
-              setSelectedOption(null);
-              setLastAwarded(0);
-              setActiveTaskId(null);
-              setActiveOfficialId(null);
-            }}
-            className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-red-700 transition-colors self-start"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Скинути тренажер
-          </button>
-        </div>
-      </div>
-
-      {/* Mode & Variant / Official Filters Bar */}
-      <div className="bg-white border border-[#E2E6EC] rounded-xl p-3.5 sm:p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-1.5">
+    <div className="space-y-4">
+      {/* Mode Switcher Bar (matches Mathematics TrainerView) */}
+      <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-wrap" role="tablist" aria-label="Режими тренажера">
             <button
               type="button"
+              role="tab"
+              aria-selected={mode === 'smart_gaps'}
               onClick={() => handleModeChange('smart_gaps')}
-              className={`min-h-[42px] sm:min-h-[40px] px-3.5 py-2 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition cursor-pointer sm:text-sm whitespace-nowrap ${
                 mode === 'smart_gaps'
-                  ? 'bg-[#1D4ED8] text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+                  ? 'bg-blue-700 text-white shadow-xs'
+                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
               }`}
             >
               Розумний підбір
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={mode === 'variant'}
               onClick={() => handleModeChange('variant')}
-              className={`min-h-[42px] sm:min-h-[40px] px-3.5 py-2 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap inline-flex items-center gap-1.5 ${
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition cursor-pointer sm:text-sm whitespace-nowrap ${
                 mode === 'variant'
-                  ? 'bg-[#1D4ED8] text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+                  ? 'bg-blue-700 text-white shadow-xs'
+                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
               }`}
             >
-              <ClipboardCheck className="w-3.5 h-3.5" />
+              <ClipboardCheck className="h-3.5 w-3.5" />
               Варіант НМТ (45)
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={mode === 'diagrams'}
               onClick={() => handleModeChange('diagrams')}
-              className={`min-h-[42px] sm:min-h-[40px] px-3.5 py-2 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap inline-flex items-center gap-1.5 ${
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition cursor-pointer sm:text-sm whitespace-nowrap ${
                 mode === 'diagrams'
-                  ? 'bg-[#1D4ED8] text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+                  ? 'bg-blue-700 text-white shadow-xs'
+                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
               }`}
             >
-              <ImageIcon className="w-3.5 h-3.5" />
+              <ImageIcon className="h-3.5 w-3.5" />
               З малюнками ({totalDiagramTasksCount})
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={mode === 'low_accuracy'}
               onClick={() => handleModeChange('low_accuracy')}
-              className={`min-h-[42px] sm:min-h-[40px] px-3.5 py-2 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition cursor-pointer sm:text-sm whitespace-nowrap ${
                 mode === 'low_accuracy'
-                  ? 'bg-[#1D4ED8] text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+                  ? 'bg-blue-700 text-white shadow-xs'
+                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
               }`}
             >
               Прогалини
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={mode === 'official_all'}
               onClick={() => handleModeChange('official_all')}
-              className={`min-h-[42px] sm:min-h-[40px] px-3.5 py-2 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition cursor-pointer sm:text-sm whitespace-nowrap ${
                 mode === 'official_all'
-                  ? 'bg-[#1D4ED8] text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+                  ? 'bg-blue-700 text-white shadow-xs'
+                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
               }`}
             >
               Усі офіційні ({ALL_ARCHIVE_TASKS.length})
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={mode === 'all'}
               onClick={() => handleModeChange('all')}
-              className={`min-h-[42px] sm:min-h-[40px] px-3.5 py-2 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition cursor-pointer sm:text-sm whitespace-nowrap ${
                 mode === 'all'
-                  ? 'bg-[#1D4ED8] text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+                  ? 'bg-blue-700 text-white shadow-xs'
+                  : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
               }`}
             >
               Шаблонні ({tasks.length})
@@ -763,13 +678,62 @@ export function TrainerView({
               <button
                 type="button"
                 onClick={() => handleModeChange('smart_gaps')}
-                className="min-h-[42px] sm:min-h-[40px] px-3 py-2 rounded-lg text-[13px] font-semibold bg-amber-50 border border-amber-200 text-amber-900 whitespace-nowrap"
+                className="inline-flex items-center justify-center rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 whitespace-nowrap cursor-pointer sm:text-sm"
               >
                 Шаблон {targetTemplateId} ×
               </button>
             )}
           </div>
 
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+            <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-medium tabular-nums">
+              <Flame className="mr-1 inline h-3.5 w-3.5 text-amber-600" />
+              {progress.score} б. · {progress.streak} поспіль
+            </span>
+            <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 font-semibold text-emerald-800 tabular-nums">
+              {progress.totalAnswered > 0 ? `${summary.overallAccuracy}%` : '—'} ({progress.totalCorrect}/{progress.totalAnswered})
+            </span>
+            <span className="rounded-md border border-blue-200 bg-blue-50 px-2 py-1 font-semibold text-blue-800 tabular-nums">
+              {summary.practicedTemplatesCount}/{templates.length} шабл.
+            </span>
+            <span className="hidden xl:inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600">
+              {storageLabel ? (
+                <>
+                  <Cloud className="h-3.5 w-3.5 text-blue-700 shrink-0" />
+                  <span>{storageLabel}</span>
+                </>
+              ) : telegramCloudActive ? (
+                <>
+                  <Cloud className="h-3.5 w-3.5 text-blue-700 shrink-0" />
+                  <span>Telegram Cloud</span>
+                </>
+              ) : (
+                <>
+                  <HardDrive className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                  <span>Локально</span>
+                </>
+              )}
+            </span>
+            <button
+              type="button"
+              title={`Рекорд серії: ${progress.bestStreak} · Слабких: ${summary.weakTemplatesCount} · Нових: ${summary.unfamiliarTemplatesCount}`}
+              onClick={() => {
+                onResetTrainer();
+                setOfficialAnswers({});
+                setSelectedOption(null);
+                setLastAwarded(0);
+                setActiveTaskId(null);
+                setActiveOfficialId(null);
+              }}
+              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-red-700 cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Скинути
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
           {!isOfficialMode && (
             <select
               aria-label="Фільтр за розділом фізики"
@@ -779,7 +743,7 @@ export function TrainerView({
                 setSelectedOption(null);
                 setActiveTaskId(null);
               }}
-              className="w-full md:w-auto min-h-[42px] sm:min-h-[40px] px-3 py-2 text-[13px] font-medium border border-[#E2E6EC] rounded-lg bg-white text-slate-700"
+              className="w-full md:w-auto rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-900 sm:text-sm"
             >
               <option value="all">Усі розділи фізики</option>
               {SECTIONS.map((s) => (
