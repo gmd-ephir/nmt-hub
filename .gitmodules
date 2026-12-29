@@ -1,0 +1,3 @@
+[submodule "nmt-sim"]
+	path = nmt-sim
+	url = https://github.com/gmd-ephir/nmt-sim
